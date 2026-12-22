@@ -27,6 +27,11 @@
 ![Swift 5.9+](https://img.shields.io/badge/Swift-5.9%2B-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
+<p align="center">
+  <a href="media/DualClip.mp4"><img src="media/DualClip.gif" alt="Hello, と world. を A と B にコピーして順番にペースト" width="840"></a><br>
+  <a href="media/DualClip.mp4">16秒の動画を見る · MP4 · 1080p</a>
+</p>
+
 ## 主な機能
 
 - **3〜5個のスロット**: システムのA、B、Cと任意のD、E
@@ -36,23 +41,9 @@
 - **プライバシー優先**: スロットの内容はメモリのみに保持し、名前と設定はローカルに保存します。
 - **ネットワークアクセスゼロ**: テレメトリなし、分析なし、インターネット通信なし
 
-### 1.4.1
+### 1.5.0
 
-キーが重複すると、表示順で最初の操作だけが実行されます。設定の「ショートカット」で確認できます。内容のあるスロットを非表示にする前に確認します。
-
-### 1.4.0
-
-設定の「スロット」で名前と数を変更し、「ショートカット」でDとEのキーを設定できます。コピー成功時にメニューバーとVoiceOverで通知します。日本語、英語、韓国語、簡体字中国語に対応しています。
-
-## デモ
-
-<p align="center">
-  <img src="test_dualclip.gif" alt="DualClip デモ" width="600">
-</p>
-
-<p align="center">
-  <img src="test_dualclip_image.gif" alt="DualClip 画像対応デモ" width="600">
-</p>
+⌘C と ⌥⌘C で別々にコピーし、⌘V と ⌥⌘V でペーストします。連続する入力を順番に処理し、キー送信前に対象を、復元後にクリップボードの内容を確認します。設定の「ショートカット」からキーをテストできます。
 
 ## デフォルトショートカット
 

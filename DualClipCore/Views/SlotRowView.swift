@@ -24,7 +24,8 @@ struct SlotRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(clipboardManager.name(identifier))
                     .font(.caption.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 4) {
                     contentTypeIcon
                     Text(slot.preview())
@@ -39,7 +40,8 @@ struct SlotRowView: View {
                         .foregroundColor(.secondary)
                 }
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(clipboardManager.accessibleSlot(identifier)))
             .accessibilityIdentifier("slot-" + identifier.rawValue)
             Spacer()
 
@@ -63,8 +65,8 @@ struct SlotRowView: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Clear") + Text(" " + clipboardManager.name(identifier)))
-                .help(Text("Clear") + Text(" " + clipboardManager.name(identifier)))
+                .accessibilityLabel(Text("Clear") + Text(" " + identifier.rawValue + " " + clipboardManager.name(identifier)))
+                .help(Text("Clear") + Text(" " + identifier.rawValue + " " + clipboardManager.name(identifier)))
             }
         }
         .padding(.vertical, 4)

@@ -7,10 +7,10 @@ permissions:
   contents: read
 jobs:
   soak:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 80
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - run: swift test --filter ClipboardQueueTests.testClipboardLoad
         env:
           DUALCLIP_SOAK_SECONDS: 3600

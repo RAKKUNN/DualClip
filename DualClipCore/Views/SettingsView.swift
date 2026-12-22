@@ -28,26 +28,32 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        TabView {
-            generalTab
+        TabView(selection: $clipboardManager.settingsTab) {
+            generalTab.tag(0)
                 .tabItem {
                     Label("General", systemImage: "gear")
                 }
 
-            slotsTab
+            slotsTab.tag(1)
                 .tabItem { Label("Slots", systemImage: "square.stack") }
 
-            shortcutsTab
+            shortcutsTab.tag(2)
                 .tabItem {
                     Label("Shortcuts", systemImage: "keyboard")
                 }
 
-            aboutTab
+            aboutTab.tag(3)
                 .tabItem {
                     Label("About", systemImage: "info.circle")
                 }
         }
         .frame(width: 500, height: 460)
+        .onDisappear { clipboardManager.diagnosisToken = nil; clipboardManager.diagnosis = "" }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if AccessibilityService.shared.isAccessibilityGranted(), clipboardManager.failure == .unavailable {
+                clipboardManager.failure = nil
+            }
+        }
         .alert("Clear contents of hidden slots?", isPresented: Binding(
             get: { pendingSlotCount != nil },
             set: { if !$0 { pendingSlotCount = nil } }
@@ -165,8 +171,14 @@ struct SettingsView: View {
                 switch block {
                 case .system:
                     Text("Reserved for system copy and paste. Choose another shortcut.")
-                case .duplicate:
-                    Text("Inactive. An earlier action uses this shortcut.")
+                case .duplicate(let owner):
+                    if let slot = clipboardManager.visibleSlots.dropFirst().first(where: {
+                        $0.shortcuts.copy == owner || $0.shortcuts.paste == owner
+                    }) {
+                        Text("Inactive") + Text(" · " + slot.rawValue + " ") +
+                            Text(slot.shortcuts.copy == owner ? LocalizedStringKey("Copy") : LocalizedStringKey("Paste")) +
+                            Text(" · ") + Text("Inactive. An earlier action uses this shortcut.")
+                    }
                 }
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
@@ -178,6 +190,12 @@ struct SettingsView: View {
 
     private var shortcutsTab: some View {
         Form {
+            Section {
+                Button("Test shortcut") { clipboardManager.startDiagnosis() }
+                if !clipboardManager.diagnosis.isEmpty {
+                    Text(clipboardManager.diagnosis).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             ForEach(clipboardManager.visibleSlots.dropFirst()) { id in
                 Section {
                     shortcutRow(id.shortcuts.copy, label: "Copy")

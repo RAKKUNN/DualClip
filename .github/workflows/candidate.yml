@@ -1,0 +1,159 @@
+name: Signed candidate
+on:
+  push:
+    branches: [codex/dualclip-1.5.0]
+    paths:
+      - 'DualClip/**'
+      - 'DualClipCore/**'
+      - 'Resources/**'
+      - 'Package.*'
+      - 'scripts/build-app.sh'
+      - '.github/workflows/candidate.yml'
+permissions:
+  contents: read
+env:
+  APP_NAME: DualClip
+jobs:
+  candidate:
+    if: github.repository == 'RAKKUNN/DualClip'
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify version and test
+        id: version
+        run: |
+          test "$(plutil -extract CFBundleShortVersionString raw DualClip/Info.plist)" = 1.5.0
+          echo "VERSION=1.5.0" >> "$GITHUB_OUTPUT"
+          swift test --disable-automatic-resolution
+          scripts/build-app.sh "$RUNNER_TEMP"
+
+      # --- Code Signing ---
+      - name: Import signing certificate
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          CERT_PATH="$RUNNER_TEMP/certificate.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+
+          echo "$APPLE_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          security import "$CERT_PATH" \
+            -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -A -t cert -f pkcs12 \
+            -k "$KEYCHAIN_PATH"
+
+          security set-key-partition-list -S apple-tool:,apple: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+
+      - name: Sign the app
+        env:
+          SIGNING_IDENTITY: ${{ secrets.SIGNING_IDENTITY }}
+        run: |
+          codesign --force --deep --options runtime \
+            --sign "$SIGNING_IDENTITY" \
+            --timestamp \
+            "${{ runner.temp }}/${{ env.APP_NAME }}.app"
+
+          codesign --verify --verbose "${{ runner.temp }}/${{ env.APP_NAME }}.app"
+
+      # --- Notarization ---
+      - name: Notarize the app
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          ditto -c -k --keepParent \
+            "${{ runner.temp }}/${{ env.APP_NAME }}.app" \
+            "${{ runner.temp }}/${{ env.APP_NAME }}-notarize.zip"
+
+          NOTARIZE_ZIP="${{ runner.temp }}/${{ env.APP_NAME }}-notarize.zip"
+          NOTARY_ARGS="--apple-id $APPLE_ID --password $APPLE_ID_PASSWORD --team-id $APPLE_TEAM_ID"
+
+          # Submit for notarization.
+          # The step runs under `bash -e`, so a plain VAR=$(cmd) would abort on
+          # failure *before* the output is echoed — hiding Apple's actual error
+          # message. Capture the exit status explicitly and always print.
+          set +e
+          SUBMIT_OUTPUT=$(xcrun notarytool submit "$NOTARIZE_ZIP" $NOTARY_ARGS 2>&1)
+          SUBMIT_RC=$?
+          set -e
+          echo "$SUBMIT_OUTPUT"
+          if [ "$SUBMIT_RC" -ne 0 ]; then
+            echo "::error::notarytool submit failed (exit $SUBMIT_RC) — see output above"
+            exit 1
+          fi
+
+          SUBMISSION_ID=$(echo "$SUBMIT_OUTPUT" | grep "id:" | head -1 | awk '{print $2}')
+          echo "Submission ID: $SUBMISSION_ID"
+          if [ -z "$SUBMISSION_ID" ]; then
+            echo "::error::could not parse a submission id — refusing to poll for 20 minutes on an empty id"
+            exit 1
+          fi
+
+          # Poll for completion with retries (max 20 min, check every 30s)
+          MAX_ATTEMPTS=40
+          for i in $(seq 1 $MAX_ATTEMPTS); do
+            sleep 30
+            STATUS=$(xcrun notarytool info "$SUBMISSION_ID" $NOTARY_ARGS 2>&1 | grep "status:" | sed 's/.*status: //')
+            echo "Attempt $i/$MAX_ATTEMPTS: status=$STATUS"
+
+            if [ "$STATUS" = "Accepted" ]; then
+              echo "Notarization succeeded!"
+              break
+            elif [ "$STATUS" = "Invalid" ] || [ "$STATUS" = "Rejected" ]; then
+              echo "Notarization failed with status: $STATUS"
+              xcrun notarytool log "$SUBMISSION_ID" $NOTARY_ARGS 2>&1 || true
+              exit 1
+            fi
+          done
+
+          if [ "$STATUS" != "Accepted" ]; then
+            echo "Notarization timed out (status: $STATUS)"
+            exit 1
+          fi
+
+          xcrun stapler staple "${{ runner.temp }}/${{ env.APP_NAME }}.app"
+
+      # --- Candidate archive only ---
+      - name: Create ZIP
+        run: |
+          cd "${{ runner.temp }}"
+          ditto -c -k --keepParent \
+            "${{ env.APP_NAME }}.app" \
+            "${{ env.APP_NAME }}-${{ steps.version.outputs.VERSION }}-universal.zip"
+
+      - name: Check archive
+        run: |
+          cd "$RUNNER_TEMP"
+          xcrun stapler validate DualClip.app
+          codesign --verify --strict --deep DualClip.app
+          shasum -a 256 DualClip-1.5.0-universal.zip > SHA256SUMS
+          echo "$GITHUB_SHA" > SOURCE
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: DualClip-candidate
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            ${{ runner.temp }}/DualClip-1.5.0-universal.zip
+            ${{ runner.temp }}/SHA256SUMS
+            ${{ runner.temp }}/SOURCE
+      - name: Remove temporary signing keychain
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/signing.keychain-db"; then
+            security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
+          fi
+          rm -f "$RUNNER_TEMP/certificate.p12"

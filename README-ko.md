@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <b>다중 슬롯 클립보드 관리</b>를 제공하는 가벼운 macOS 메뉴 바 앱입니다.<br>
-  히스토리 기반 클립보드 관리자와 달리, DualClip은 사용자 지정 키보드 단축키로 전용 클립보드 슬롯에 즉시 접근할 수 있게 해줍니다.
+  <b>두 번 복사해도 둘 다 그대로.</b><br>
+  맥에서 최대 다섯 개의 클립보드를 단축키로 골라 쓰세요.
 </p>
 
 <p align="center">
@@ -27,6 +27,11 @@
 ![Swift 5.9+](https://img.shields.io/badge/Swift-5.9%2B-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
+<p align="center">
+  <a href="media/DualClip-ko.mp4"><img src="media/DualClip-ko.gif" alt="A에 Hello, B에 world.를 복사한 뒤 순서대로 붙여넣는 예시" width="840"></a><br>
+  <a href="media/DualClip-ko.mp4">16초 영상 보기 · MP4 · 1080p</a>
+</p>
+
 ## 주요 기능
 
 - **클립보드 슬롯 3~5개**: 시스템 A와 B·C, 선택형 D·E
@@ -36,23 +41,9 @@
 - **프라이버시 우선**: 슬롯 내용은 메모리에만 보관하며 이름과 설정은 로컬에 저장합니다.
 - **네트워크 접근 0**: 텔레메트리 없음, 분석 없음, 인터넷 통신 없음
 
-### 1.4.1
+### 1.5.0
 
-단축키가 겹치면 표시 순서상 첫 동작만 실행됩니다. 설정 → 단축키에서 충돌을 확인할 수 있습니다. 내용이 있는 슬롯은 숨기기 전에 삭제 여부를 묻습니다.
-
-### 1.4.0
-
-설정 → 슬롯에서 이름과 개수를 정하고, 단축키 탭에서 D·E의 키를 지정하세요. 복사 성공 시 메뉴 막대 체크 표시와 VoiceOver 안내를 사용할 수 있습니다. macOS 언어 설정에 따라 한국어, 영어, 일본어, 중국어 간체를 지원합니다.
-
-## 데모
-
-<p align="center">
-  <img src="test_dualclip.gif" alt="DualClip 데모" width="600">
-</p>
-
-<p align="center">
-  <img src="test_dualclip_image.gif" alt="DualClip 이미지 지원 데모" width="600">
-</p>
+⌘C로 첫 번째 내용을 복사하고 ⌥⌘C로 두 번째 내용을 복사하세요. ⌘V와 ⌥⌘V로 각각 붙여넣을 수 있습니다. 연속 입력은 순서대로 처리하고, 키를 보내기 전 대상 창과 복원 후 클립보드 내용을 확인합니다. 설정 → 단축키 → 단축키 시험에서 붙여넣기 없이 키 입력을 확인할 수 있습니다.
 
 ## 기본 단축키
 

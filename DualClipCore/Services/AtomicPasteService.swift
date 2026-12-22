@@ -31,16 +31,25 @@ final class AtomicPasteService {
 
     // MARK: - CGEvent Key Simulation
 
-    func send(_ action: ClipboardQueue.Action) -> Bool {
-        guard let source = CGEventSource(stateID: .hidSystemState) else { return false }
+    func inputBusy() -> Bool {
+        CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_V)) ||
+            CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_C))
+    }
+
+    func send(_ action: ClipboardQueue.Action, to pid: pid_t) -> Bool {
+        guard let source = CGEventSource(stateID: .privateState) else { return false }
         let code = CGKeyCode(action == .copy ? kVK_ANSI_C : kVK_ANSI_V)
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false)
         else { return false }
         down.flags = .maskCommand
         up.flags = .maskCommand
-        down.post(tap: .cghidEventTap)
-        up.post(tap: .cghidEventTap)
+        // A second global shortcut may already hold C or V while the queue drains.
+        // Address the validated app directly to avoid reentering hotkey processing.
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+              AXIsProcessTrusted(), !IsSecureEventInputEnabled() else { return false }
+        down.postToPid(pid)
+        up.postToPid(pid)
         return true
     }
 }

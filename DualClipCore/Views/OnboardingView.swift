@@ -53,7 +53,7 @@ struct OnboardingView: View {
                 Spacer()
 
                 if currentStep == 0 {
-                    Button("Next") {
+                    Button(accessibilityService.isGranted ? LocalizedStringKey("Next") : LocalizedStringKey("Set up later")) {
                         currentStep = 1
                     }
                     .buttonStyle(.borderedProminent)
@@ -70,6 +70,9 @@ struct OnboardingView: View {
             .padding(.vertical, 10)
         }
         .frame(width: 340)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            _ = accessibilityService.isAccessibilityGranted()
+        }
         .onAppear { _ = accessibilityService.isAccessibilityGranted() }
     }
 
@@ -130,8 +133,8 @@ struct OnboardingView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 shortcutRow(label: "Slot A", desc: "System clipboard", keys: "⌘C / ⌘V")
-                shortcutRow(label: "Slot B", desc: "Secondary slot", keys: "⌥⌘C / ⌥⌘V")
-                shortcutRow(label: "Slot C", desc: "Tertiary slot", keys: "⌃⌘C / ⌃⌘V")
+                shortcutRow(label: "Slot B", desc: "Secondary slot", keys: clipboardManager.hint(.B))
+                shortcutRow(label: "Slot C", desc: "Tertiary slot", keys: clipboardManager.hint(.C))
             }
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.1)))

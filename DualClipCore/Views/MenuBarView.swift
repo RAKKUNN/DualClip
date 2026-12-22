@@ -30,8 +30,15 @@ struct MenuBarView: View {
 
             Divider()
 
+            if !access.isGranted {
+                Button("Grant Access") { access.openAccessibilitySettings() }.padding(.top, 8)
+            }
+            if let failure = clipboardManager.failure {
+                Label(clipboardManager.failureMessage(failure), systemImage: "exclamationmark.triangle")
+                    .font(.callout).fixedSize(horizontal: false, vertical: true).padding(10)
+            }
             if !clipboardManager.shortcutBlocks.isEmpty {
-                Button { openSettings() } label: {
+                Button { clipboardManager.settingsTab = 2; openSettings() } label: {
                     Label("Shortcut conflict. Check Settings → Shortcuts.",
                           systemImage: "exclamationmark.triangle")
                         .font(.caption)
@@ -47,7 +54,7 @@ struct MenuBarView: View {
 
                 ForEach(clipboardManager.visibleSlots.dropFirst()) { id in
                     SlotRowView(identifier: id)
-                        .help(shortcutHint(copy: id.shortcuts.copy, paste: id.shortcuts.paste))
+                        .help(clipboardManager.hint(id))
                 }
             }
             .padding(.horizontal, 8)
@@ -68,6 +75,7 @@ struct MenuBarView: View {
                     .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(",", modifiers: .command)
 
                 Spacer()
 
@@ -104,15 +112,4 @@ struct MenuBarView: View {
         SettingsWindowManager.shared.open(with: clipboardManager)
     }
 
-    private func shortcutHint(copy: KeyboardShortcuts.Name, paste: KeyboardShortcuts.Name) -> String {
-        func description(_ name: KeyboardShortcuts.Name) -> String {
-            guard clipboardManager.shortcutBlocks[name] == nil else {
-                return NSLocalizedString("Inactive", comment: "")
-            }
-            return name.shortcut?.description ?? NSLocalizedString("Not set", comment: "")
-        }
-        let copyStr = description(copy)
-        let pasteStr = description(paste)
-        return NSLocalizedString("Copy", comment: "") + " " + copyStr + " / " + NSLocalizedString("Paste", comment: "") + " " + pasteStr
-    }
 }

@@ -27,6 +27,11 @@
 ![Swift 5.9+](https://img.shields.io/badge/Swift-5.9%2B-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
+<p align="center">
+  <a href="media/DualClip.mp4"><img src="media/DualClip.gif" alt="将 Hello, 和 world. 分别复制到 A 和 B，再依次粘贴" width="840"></a><br>
+  <a href="media/DualClip.mp4">观看 16 秒演示 · MP4 · 1080p</a>
+</p>
+
 ## 功能特性
 
 - **3 至 5 个槽位**：系统 A、B、C 和可选的 D、E
@@ -36,23 +41,9 @@
 - **隐私优先**:槽位内容仅存于内存，名称和设置保存在本地。
 - **零网络访问**:无遥测、无分析、无任何互联网通信
 
-### 1.4.1
+### 1.5.0
 
-快捷键重复时，仅执行显示顺序中的首个操作。可在设置的“快捷键”中查看冲突。隐藏非空槽位前会请求确认。
-
-### 1.4.0
-
-在设置的“槽位”中修改名称和数量，在“快捷键”中为 D 和 E 指定按键。复制成功后可通过菜单栏和 VoiceOver 提示。支持简体中文、英语、韩语和日语。
-
-## 演示
-
-<p align="center">
-  <img src="test_dualclip.gif" alt="DualClip 演示" width="600">
-</p>
-
-<p align="center">
-  <img src="test_dualclip_image.gif" alt="DualClip 图像支持演示" width="600">
-</p>
+用 ⌘C 和 ⌥⌘C 分别复制两段内容，再用 ⌘V 和 ⌥⌘V 粘贴。连续输入会按顺序处理，发送按键前会检查目标，恢复后会核对剪贴板内容。可在设置的快捷键页面测试按键。
 
 ## 默认快捷键
 

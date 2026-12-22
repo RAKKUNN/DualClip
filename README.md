@@ -27,6 +27,11 @@
 ![Swift 5.9+](https://img.shields.io/badge/Swift-5.9%2B-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
+<p align="center">
+  <a href="media/DualClip.mp4"><img src="media/DualClip.gif" alt="Copy Hello, into A and world. into B, then paste both in order" width="840"></a><br>
+  <a href="media/DualClip.mp4">Watch the 16-second demo · MP4 · 1080p</a>
+</p>
+
 ## Features
 
 - **3–5 clipboard slots**: System A, B and C, plus optional D and E
@@ -36,23 +41,9 @@
 - **Privacy First**: Slot contents stay in memory. Names and settings are saved locally.
 - **Zero Network Access**: No telemetry, no analytics, no internet communication
 
-### 1.4.1
+### 1.5.0
 
-If shortcuts overlap, only the first visible action runs. Settings → Shortcuts marks conflicting actions. Hiding a nonempty slot asks for confirmation.
-
-### 1.4.0
-
-Name slots under Settings → Slots. Assign shortcuts to D and E under Shortcuts. Successful copies can show a checkmark in the menu bar and announce the slot through VoiceOver. The app follows the macOS language (English, Korean, Japanese or Simplified Chinese).
-
-## Demo
-
-<p align="center">
-  <img src="test_dualclip.gif" alt="DualClip Demo" width="600">
-</p>
-
-<p align="center">
-  <img src="test_dualclip_image.gif" alt="DualClip Image Support Demo" width="600">
-</p>
+Copy one item with ⌘C and another with ⌥⌘C. Paste them with ⌘V and ⌥⌘V. DualClip queues overlapping shortcuts, checks the destination before sending keys and verifies the restored clipboard. Use Settings → Shortcuts → Test shortcut to check a binding without pasting.
 
 ## Default Shortcuts
 

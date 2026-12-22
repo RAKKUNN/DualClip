@@ -15,12 +15,16 @@ cp -R Package.swift DualClip DualClipCore Tests "$work/"
 # SwiftPM's generated bundle accessor looks in the .app root. Signed apps
 # require resources under Contents/Resources. Adapt the single lookup before
 # compilation so the compiler and linker run normally on both architectures.
+test "$(grep -c '\.package(url: .*KeyboardShortcuts' "$work/Package.swift")" = 1
 sed -i '' '/\.package(url: .*KeyboardShortcuts/c\
         .package(path: "KeyboardShortcuts")
 ' "$work/Package.swift"
 utility="$work/KeyboardShortcuts/Sources/KeyboardShortcuts/Utilities.swift"
-grep -q 'bundle: .module' "$utility"
+test "$(grep -Fc 'bundle: .module' "$utility")" = 1
 sed -i '' 's/bundle: \.module/bundle: Bundle(url: Bundle.main.url(forResource: "KeyboardShortcuts_KeyboardShortcuts", withExtension: "bundle")!)!/' "$utility"
+grep -Fq '.package(path: "KeyboardShortcuts")' "$work/Package.swift"
+grep -Fq 'bundle: Bundle(url: Bundle.main.url' "$utility"
+if grep -Fq 'bundle: .module' "$utility"; then exit 1; fi
 app="$out/Contents"
 res="$app/Resources"
 mkdir -p "$res" "$app/MacOS"
