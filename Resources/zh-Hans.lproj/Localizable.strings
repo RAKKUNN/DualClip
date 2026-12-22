@@ -51,3 +51,10 @@
 "Image" = "图片";
 "File" = "文件";
 "%d files" = "%d 个文件";
+"Reserved for system copy and paste. Choose another shortcut." = "系统复制和粘贴保留键。请选择其他快捷键。";
+"Inactive. An earlier action uses this shortcut." = "与前面的操作重复，此操作已停用。";
+"Shortcut conflict. Check Settings → Shortcuts." = "快捷键冲突。请查看设置 → 快捷键。";
+"Inactive" = "已停用";
+"Clear contents of hidden slots?" = "要清空即将隐藏的槽位吗？";
+"Cancel" = "取消";
+"Clear and hide" = "清空并隐藏";

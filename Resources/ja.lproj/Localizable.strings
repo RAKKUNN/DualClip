@@ -51,3 +51,10 @@
 "Image" = "画像";
 "File" = "ファイル";
 "%d files" = "%d個のファイル";
+"Reserved for system copy and paste. Choose another shortcut." = "システムのコピー・ペースト用です。別のキーを選んでください。";
+"Inactive. An earlier action uses this shortcut." = "先の操作と重複しているため、この操作は無効です。";
+"Shortcut conflict. Check Settings → Shortcuts." = "キーが重複しています。設定 → ショートカットを確認してください。";
+"Inactive" = "無効";
+"Clear contents of hidden slots?" = "非表示にするスロットの内容を消去しますか？";
+"Cancel" = "キャンセル";
+"Clear and hide" = "消去して非表示";

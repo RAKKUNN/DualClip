@@ -15,6 +15,7 @@ final class ClipboardQueue {
     private let delay: (@escaping () -> Void) -> Void
     private var pending: [Request] = []
     private var active = false
+    private var stopped = false
     private var restore: (() -> Void)?
     var copied: ((SlotIdentifier) -> Void)?
     var failed: () -> Void = { NSSound.beep() }
@@ -39,7 +40,7 @@ final class ClipboardQueue {
     }
 
     func enqueue(_ action: Action, _ slot: SlotIdentifier) {
-        guard slot != .A, let pid = target(), manager.visibleSlots.contains(slot) else { return }
+        guard !stopped, slot != .A, let pid = target(), manager.visibleSlots.contains(slot) else { return }
         guard pending.count < 8 else { failed(); return }
         pending.append(Request(action: action, slot: slot, target: pid))
         drain()
@@ -116,6 +117,7 @@ final class ClipboardQueue {
     }
 
     func stop() {
+        stopped = true
         pending.removeAll()
         finish()
     }

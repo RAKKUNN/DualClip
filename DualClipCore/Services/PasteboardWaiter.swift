@@ -29,7 +29,7 @@ enum PasteboardWaiter {
         let poller = Poller(
             pasteboard: pasteboard,
             baseline: baseline,
-            deadline: Date().addingTimeInterval(timeout),
+            deadline: ProcessInfo.processInfo.systemUptime + timeout,
             pollInterval: pollInterval,
             completion: completion
         )
@@ -41,14 +41,14 @@ enum PasteboardWaiter {
     private final class Poller {
         private let pasteboard: NSPasteboard
         private let baseline: Int
-        private let deadline: Date
+        private let deadline: TimeInterval
         private let pollInterval: TimeInterval
         private var completion: ((Bool) -> Void)?
 
         init(
             pasteboard: NSPasteboard,
             baseline: Int,
-            deadline: Date,
+            deadline: TimeInterval,
             pollInterval: TimeInterval,
             completion: @escaping (Bool) -> Void
         ) {
@@ -68,7 +68,7 @@ enum PasteboardWaiter {
                 finish(changed: true)
                 return
             }
-            guard Date() < deadline else {
+            guard ProcessInfo.processInfo.systemUptime < deadline else {
                 finish(changed: false)
                 return
             }

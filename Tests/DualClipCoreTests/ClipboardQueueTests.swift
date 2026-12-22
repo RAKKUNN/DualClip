@@ -147,6 +147,24 @@ final class ClipboardQueueTests: XCTestCase {
         XCTAssertEqual(board.changeCount, count)
     }
 
+    func testHidingSlotsOnlyWarnsForContentBeingRemoved() {
+        manager.setExtraSlots(2)
+        XCTAssertFalse(manager.wouldClearContent(0))
+        manager.slot(for: .D).store("keep")
+        XCTAssertFalse(manager.wouldClearContent(1))
+        XCTAssertTrue(manager.wouldClearContent(0))
+        manager.slot(for: .E).store("also keep")
+        XCTAssertTrue(manager.wouldClearContent(1))
+        XCTAssertFalse(manager.wouldClearContent(2))
+    }
+
+    func testStoppedQueueCannotBeRestartedByDelayedInput() {
+        queue.stop()
+        queue.enqueue(.paste, .B)
+        XCTAssertTrue(values.isEmpty)
+        XCTAssertFalse(manager.isPollingPaused)
+    }
+
     func testClipboardLoad() {
         let seconds = Double(ProcessInfo.processInfo.environment["DUALCLIP_SOAK_SECONDS"] ?? "") ?? 0
         let start = ProcessInfo.processInfo.systemUptime

@@ -36,6 +36,10 @@
 - **Privacy First**: Slot contents stay in memory. Names and settings are saved locally.
 - **Zero Network Access**: No telemetry, no analytics, no internet communication
 
+### 1.4.1
+
+If shortcuts overlap, only the first visible action runs. Settings → Shortcuts marks conflicting actions. Hiding a nonempty slot asks for confirmation.
+
 ### 1.4.0
 
 Name slots under Settings → Slots. Assign shortcuts to D and E under Shortcuts. Successful copies can show a checkmark in the menu bar and announce the slot through VoiceOver. The app follows the macOS language (English, Korean, Japanese or Simplified Chinese).
