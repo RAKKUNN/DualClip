@@ -20,11 +20,13 @@ start() {
   kill -0 "$pid"
 }
 start
+if [[ ${2:-} != matrix ]]; then
 printf 'DC150abc%.0s' {1..128} >"$root/Bench.txt"
 open -a TextEdit "$root/Bench.txt"
 sleep 1
 "$root/global" bench
 if [[ ${2:-} == bench ]]; then exit; fi
+fi
 for pair in BC DE; do
   if [[ $pair == DE ]]; then
     cleanup

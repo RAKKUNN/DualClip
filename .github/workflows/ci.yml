@@ -13,16 +13,19 @@ concurrency:
 jobs:
   build:
     name: Build & Test (Apple Silicon)
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+
+      - name: Require native Apple Silicon
+        run: test "$(uname -m)" = "arm64"
 
       - name: Resolve dependencies
         run: swift package resolve --force-resolved-versions
 
       - name: Build (Debug)
-        run: swift build -c debug
+        run: swift build -c debug --disable-automatic-resolution
 
       - name: Test
         run: DC_ITERATIONS=10000 swift test --disable-automatic-resolution
@@ -56,7 +59,7 @@ jobs:
         run: test "$(uname -m)" = "x86_64"
 
       - name: Build (Debug)
-        run: swift build -c debug
+        run: swift build -c debug --disable-automatic-resolution
 
       # This is the part that cannot be faked by cross-compiling: the suite
       # actually executes on Intel hardware.
