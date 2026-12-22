@@ -40,6 +40,33 @@ final class ClipboardSlot {
         storedItems == nil
     }
 
+    // Keep only the newest queued work per slot. A running decode may complete
+    // after replacement, but it can never publish into a different generation.
+    private static let worker = DispatchQueue(label: "com.dualclip.preview", qos: .utility)
+    private var job: PreviewJob?
+    var previewChanged: (() -> Void)?
+    private final class PreviewJob {
+        let data: Data
+        init(_ data: Data) { self.data = data }
+    }
+
+    private func decode<T>(_ data: Data, transform: @escaping (Data) -> T,
+                           apply: @escaping (ClipboardSlot, T) -> Void) {
+        guard previewChanged != nil else { apply(self, transform(data)); return }
+        let current = PreviewJob(data)
+        job = current
+        Self.worker.async { [weak self, weak current] in
+            guard let current else { return }
+            let result = autoreleasepool { transform(current.data) }
+            DispatchQueue.main.async { [weak self, weak current] in
+                guard let self, let current, self.job === current else { return }
+                self.job = nil
+                apply(self, result)
+                self.previewChanged?()
+            }
+        }
+    }
+
     // MARK: - Preview
 
     /// Preview text truncated to a given length.
@@ -58,6 +85,7 @@ final class ClipboardSlot {
             }
             return NSLocalizedString("File", comment: "")
         case .rtf:
+            if textContent == nil { return NSLocalizedString("RTF", comment: "") }
             return textPreview(maxLength: maxLength, prefix: "[RTF] ")
         case .text, .none:
             return textPreview(maxLength: maxLength)
@@ -80,18 +108,19 @@ final class ClipboardSlot {
     @discardableResult
     func store(from pasteboard: NSPasteboard, preview: Bool = true) -> Bool {
         let baseline = pasteboard.changeCount
-        clear()
         var copiedItems: [[NSPasteboard.PasteboardType: Data]] = []
-        for item in pasteboard.pasteboardItems ?? [] {
+        guard let items = pasteboard.pasteboardItems else { return false }
+        for item in items {
             var copy: [NSPasteboard.PasteboardType: Data] = [:]
             for type in item.types {
-                if let data = item.data(forType: type) {
-                    copy[type] = data
-                }
+                guard let data = item.data(forType: type) else { return false }
+                copy[type] = data
             }
             guard !copy.isEmpty else { return false }
             copiedItems.append(copy)
         }
+        guard baseline == pasteboard.changeCount else { return false }
+        clear()
         storedItems = copiedItems.isEmpty ? nil : copiedItems
         if preview && !isEmpty {
             timestamp = Date()
@@ -106,6 +135,7 @@ final class ClipboardSlot {
 
     /// Store plain text directly (backward-compatible convenience).
     func store(_ text: String) {
+        clear()
         storedItems = [[.string: Data(text.utf8)]]
         contentType = .text
         textContent = text
@@ -143,6 +173,7 @@ final class ClipboardSlot {
 
     /// Clear the slot content.
     func clear() {
+        job = nil
         storedItems = nil
         contentType = nil
         textContent = nil
@@ -202,28 +233,33 @@ final class ClipboardSlot {
         if let item = storedItems?.first,
            let type = ([.png, .tiff] + Array(item.keys)).first(where: {
                item[$0] != nil && UTType($0.rawValue)?.conforms(to: .image) == true
-           }), let bytes = item[type],
-           let source = CGImageSourceCreateWithData(bytes as CFData, nil) {
+           }), let bytes = item[type] {
             contentType = .image
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 96
-            ]
-            if let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
-                imageContent = NSImage(cgImage: thumb, size: .zero)
-            }
-            textContent = nil
-            fileURLs = nil
+            decode(bytes, transform: { data -> CGImage? in
+                guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+                let options: [CFString: Any] = [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceShouldCacheImmediately: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 96
+                ]
+                return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+            }, apply: { slot, image in
+                slot.imageContent = image.map { NSImage(cgImage: $0, size: .zero) }
+            })
             return
         }
 
-        if let rtfData = pasteboard.data(forType: .rtf),
-           let attrStr = NSAttributedString(rtf: rtfData, documentAttributes: nil) {
+        if let item = storedItems?.first, let rtf = item[.rtf] {
             contentType = .rtf
-            textContent = attrStr.string
-            imageContent = nil
-            fileURLs = nil
+            if let plain = item[.string], let text = String(data: plain, encoding: .utf8) {
+                textContent = text
+            } else {
+                decode(rtf, transform: { data -> String? in
+                    guard let parsed = NSAttributedString(rtf: data, documentAttributes: nil) else { return nil }
+                    return String(parsed.string.prefix(128))
+                }, apply: { slot, text in slot.textContent = text })
+            }
             return
         }
 

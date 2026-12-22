@@ -15,6 +15,10 @@ final class ClipboardManager: ObservableObject {
     private let defaults: UserDefaults
     var visibleSlots: [SlotIdentifier] { Array(SlotIdentifier.allCases.prefix(3 + extraSlots)) }
     @Published var shortcutBlocks: [ShortcutPlan.Name: ShortcutPlan.Block] = [:]
+    @Published var failure: ClipboardQueue.Failure?
+    @Published var settingsTab = 0
+    @Published var diagnosis = ""
+    var diagnosisToken: UUID?
     var refreshShortcuts: (() -> Void)?
 
     func wouldClearContent(_ count: Int) -> Bool {
@@ -48,6 +52,7 @@ final class ClipboardManager: ObservableObject {
     /// a private `NSPasteboard.withUniqueName()` instead of the user's clipboard.
     let pasteboard: NSPasteboard
 
+    private var mirroredCount: Int?
     private var lastChangeCount: Int
     private var pollingTimer: DispatchSourceTimer?
 
@@ -77,6 +82,7 @@ final class ClipboardManager: ObservableObject {
         names = defaults.dictionary(forKey: "slotNames") as? [String: String] ?? [:]
         self.pasteboard = pasteboard
         lastChangeCount = pasteboard.changeCount
+        for id in SlotIdentifier.allCases { configurePreview(slot(for: id)) }
         syncSlotA()
         if autoStart { startPolling() }
     }
@@ -123,16 +129,26 @@ final class ClipboardManager: ObservableObject {
     }
 
     /// Resume polling and resync Slot A with current clipboard.
-    func resumePolling() {
+    func resumePolling(restoredBaseline: Int? = nil) {
+        let current = pasteboard.changeCount
+        if let restoredBaseline, mirroredCount == restoredBaseline, ownedChangeCount == current {
+            mirroredCount = ownedChangeCount
+        }
         isPollingPaused = false
         ownedChangeCount = nil
-        lastChangeCount = pasteboard.changeCount
+        lastChangeCount = current
         syncSlotA()
     }
 
     /// Sync Slot A with the current system clipboard content (all types).
     private func syncSlotA() {
-        if !slotA.store(from: pasteboard) { lastChangeCount = -1 }
+        guard mirroredCount != lastChangeCount else { return }
+        if slotA.store(from: pasteboard) {
+            mirroredCount = lastChangeCount
+        } else {
+            lastChangeCount = -1
+            mirroredCount = nil
+        }
         objectWillChange.send()
     }
 
@@ -193,6 +209,10 @@ final class ClipboardManager: ObservableObject {
     }
 
     // MARK: - Helpers
+
+    func configurePreview(_ slot: ClipboardSlot) {
+        slot.previewChanged = { [weak self] in self?.objectWillChange.send() }
+    }
 
     func replace(_ id: SlotIdentifier, with value: ClipboardSlot) {
         slot(for: id).secureWipe()

@@ -4,8 +4,7 @@ import AppKit
 /// interval and hoping.
 ///
 /// `changeCount` is the only observable signal AppKit gives us here, and it only
-/// reacts to *writes*. That makes it a reliable way to know when a simulated ⌘C
-/// has landed — but note there is no equivalent signal for a *read*, so the
+/// reacts to *writes*. It cannot identify the writer of a change — but note there is no equivalent signal for a *read*, so the
 /// delay before restoring the clipboard after a paste cannot be replaced this
 /// way (see `AtomicPasteService`).
 enum PasteboardWaiter {
@@ -64,12 +63,12 @@ enum PasteboardWaiter {
         }
 
         private func tick() {
-            if pasteboard.changeCount != baseline {
-                finish(changed: true)
-                return
-            }
             guard ProcessInfo.processInfo.systemUptime < deadline else {
                 finish(changed: false)
+                return
+            }
+            if pasteboard.changeCount != baseline {
+                finish(changed: true)
                 return
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + pollInterval) {

@@ -45,7 +45,12 @@ final class InterfaceTests: XCTestCase {
             let strings = try load(locale)
             XCTAssertEqual(Set(english.keys), Set(strings.keys))
             XCTAssertTrue(strings.values.allSatisfy { !$0.isEmpty })
-            XCTAssertTrue(strings["%d files"]?.contains("%d") == true)
+            for (key, value) in english {
+                for format in ["%@", "%d", "%lld"] {
+                    XCTAssertEqual(value.components(separatedBy: format).count,
+                                   strings[key]?.components(separatedBy: format).count)
+                }
+            }
         }
     }
 
@@ -64,5 +69,76 @@ final class InterfaceTests: XCTestCase {
         XCTAssertGreaterThan(preview.size.height, 0)
         XCTAssertTrue(slot.write(to: board))
         XCTAssertEqual(board.data(forType: .png), bytes)
+    }
+
+    func testDiagnosisAndPrivateLabels() throws {
+        let b = NSPasteboard.withUniqueName()
+        defer { b.releaseGlobally() }
+        let m = ClipboardManager(pasteboard: b, startPolling: false)
+        m.slotB.store("PRIVATE_BODY")
+        XCTAssertFalse(m.accessibleSlot(.B).contains("PRIVATE_BODY"))
+        m.startDiagnosis()
+        let token = try XCTUnwrap(m.diagnosisToken)
+        XCTAssertTrue(m.intercept(.copy,.B))
+        XCTAssertFalse(m.intercept(.paste,.B))
+        let text = m.diagnosis
+        m.expireDiagnosis(token)
+        XCTAssertEqual(m.diagnosis,text)
+        m.startDiagnosis()
+        m.expireDiagnosis(try XCTUnwrap(m.diagnosisToken))
+        XCTAssertNotEqual(m.diagnosis,text)
+        XCTAssertNil(m.diagnosisToken)
+        for reason: ClipboardQueue.Failure in [.empty(.B),.unavailable,.busy,.timeout,.targetChanged,.io,.conflict,.restore] {
+            XCTAssertFalse(m.failureMessage(reason).contains("PRIVATE_BODY"))
+        }
+    }
+
+    @MainActor
+    func testMenuAppearanceMatrix() {
+        _ = NSApplication.shared
+        let board = NSPasteboard.withUniqueName()
+        let suite = UUID().uuidString
+        defer {
+            board.releaseGlobally()
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+        }
+        let manager = ClipboardManager(pasteboard: board, startPolling: false,
+                                       defaults: UserDefaults(suiteName: suite)!)
+        manager.setExtraSlots(2)
+        manager.rename(.D, String(repeating: "가", count: 24))
+        manager.failure = .restore
+        for language in ["en","ko","ja","zh-Hans"] {
+            for scheme: ColorScheme in [.light,.dark] {
+                let view = NSHostingView(rootView: MenuBarView().environmentObject(manager)
+                    .environment(\.locale, Locale(identifier: language)).environment(\.colorScheme, scheme))
+                XCTAssertEqual(view.fittingSize.width,330,accuracy:1)
+                XCTAssertLessThan(view.fittingSize.height,700)
+            }
+        }
+    }
+
+    @MainActor
+    func testPreviewReplacementAndCancellation() async throws {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let slot = ClipboardSlot()
+        let ready = expectation(description: "only current preview")
+        ready.assertForOverFulfill = true
+        slot.previewChanged = { ready.fulfill() }
+        for width in [20, 80] {
+            let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width,
+                pixelsHigh: 40, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+            board.clearContents()
+            board.setData(try XCTUnwrap(bitmap.representation(using: .png, properties: [:])), forType: .png)
+            XCTAssertTrue(slot.store(from: board))
+        }
+        await fulfillment(of: [ready], timeout: 3)
+        let size = try XCTUnwrap(slot.imageContent).size
+        XCTAssertEqual(size.width, size.height * 2)
+        XCTAssertTrue(slot.store(from: board))
+        slot.secureWipe()
+        await Task.yield()
+        XCTAssertNil(slot.imageContent)
     }
 }

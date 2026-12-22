@@ -16,16 +16,16 @@ jobs:
     runs-on: macos-26
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Resolve dependencies
-        run: swift package resolve
+        run: swift package resolve --force-resolved-versions
 
       - name: Build (Debug)
         run: swift build -c debug
 
       - name: Test
-        run: swift test
+        run: DC_ITERATIONS=10000 swift test --disable-automatic-resolution
 
       - name: Package and verify both architectures
         run: |
@@ -41,7 +41,7 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       # No setup-swift here: use the toolchain preinstalled on the image.
       # Package.swift pins swift-tools-version 5.9, so a newer compiler still
@@ -61,7 +61,7 @@ jobs:
       # This is the part that cannot be faked by cross-compiling: the suite
       # actually executes on Intel hardware.
       - name: Test
-        run: swift test
+        run: DC_ITERATIONS=10000 swift test --disable-automatic-resolution
 
       - name: Build (Release)
         run: swift build -c release
