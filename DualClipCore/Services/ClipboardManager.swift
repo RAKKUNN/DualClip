@@ -8,6 +8,36 @@ final class ClipboardManager: ObservableObject {
     @Published var slotA = ClipboardSlot()
     @Published var slotB = ClipboardSlot()
     @Published var slotC = ClipboardSlot()
+    private var slotD = ClipboardSlot()
+    private var slotE = ClipboardSlot()
+    @Published private(set) var extraSlots: Int
+    @Published private(set) var names: [String: String]
+    private let defaults: UserDefaults
+    var visibleSlots: [SlotIdentifier] { Array(SlotIdentifier.allCases.prefix(3 + extraSlots)) }
+    var onSlotsChanged: (() -> Void)?
+
+    func setExtraSlots(_ count: Int) {
+        extraSlots = min(2, max(0, count))
+        defaults.set(extraSlots, forKey: "extraSlots")
+        for id in SlotIdentifier.allCases where !visibleSlots.contains(id) {
+            slot(for: id).secureWipe()
+        }
+        onSlotsChanged?()
+    }
+
+    func rename(_ id: SlotIdentifier, _ value: String) {
+        names[id.rawValue] = String(value.prefix(24))
+        defaults.set(names, forKey: "slotNames")
+    }
+
+    func name(_ id: SlotIdentifier) -> String {
+        let custom = names[id.rawValue]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return custom.isEmpty ? NSLocalizedString("Slot", comment: "") + " " + id.rawValue : custom
+    }
+
+    func wipe() {
+        for id in SlotIdentifier.allCases { slot(for: id).secureWipe() }
+    }
 
     /// The pasteboard this manager observes. Injectable so tests can run against
     /// a private `NSPasteboard.withUniqueName()` instead of the user's clipboard.
@@ -36,7 +66,10 @@ final class ClipboardManager: ObservableObject {
     /// - Parameters:
     ///   - pasteboard: Pasteboard to observe. Defaults to the system clipboard.
     ///   - startPolling: Pass `false` in tests to drive `checkForChanges()` manually.
-    init(pasteboard: NSPasteboard = .general, startPolling autoStart: Bool = true) {
+    init(pasteboard: NSPasteboard = .general, startPolling autoStart: Bool = true, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        extraSlots = min(2, max(0, defaults.integer(forKey: "extraSlots")))
+        names = defaults.dictionary(forKey: "slotNames") as? [String: String] ?? [:]
         self.pasteboard = pasteboard
         lastChangeCount = pasteboard.changeCount
         syncSlotA()
@@ -94,8 +127,7 @@ final class ClipboardManager: ObservableObject {
 
     /// Sync Slot A with the current system clipboard content (all types).
     private func syncSlotA() {
-        guard pasteboard.pasteboardItems?.isEmpty == false else { return }
-        slotA.store(from: pasteboard)
+        if !slotA.store(from: pasteboard) { lastChangeCount = -1 }
         objectWillChange.send()
     }
 
@@ -115,47 +147,67 @@ final class ClipboardManager: ObservableObject {
 
     /// Clear a specific slot.
     func clearSlot(_ identifier: SlotIdentifier) {
-        slot(for: identifier).clear()
+        slot(for: identifier).secureWipe()
         objectWillChange.send()
     }
 
-    /// Clear all slots (B and C only; A mirrors the system clipboard).
+    /// Clear all slots (private slots only; A mirrors the system clipboard).
     func clearAllSlots() {
-        slotB.clear()
-        slotC.clear()
+        for id in SlotIdentifier.allCases where id != .A { slot(for: id).secureWipe() }
         objectWillChange.send()
     }
 
     /// Write a slot's full content to the system clipboard.
-    func writeSlotToSystemClipboard(_ identifier: SlotIdentifier) {
-        slot(for: identifier).write(to: pasteboard)
+    @discardableResult
+    func writeSlotToSystemClipboard(_ identifier: SlotIdentifier) -> Bool {
+        guard slot(for: identifier).write(to: pasteboard) else { return false }
         // Record what the write actually produced rather than assuming +1.
         ownedChangeCount = pasteboard.changeCount
         lastChangeCount = pasteboard.changeCount
+        return true
     }
 
     /// Backup entire system clipboard into a temporary slot.
     func backupSystemClipboard() -> ClipboardSlot {
         let backup = ClipboardSlot()
-        backup.store(from: pasteboard)
+        backup.store(from: pasteboard, preview: false)
         return backup
     }
 
     /// Restore previously backed-up clipboard contents.
-    func restoreSystemClipboard(_ backup: ClipboardSlot) {
-        guard !backup.isEmpty else { return }
-        backup.write(to: pasteboard)
+    @discardableResult
+    func restoreSystemClipboard(_ backup: ClipboardSlot) -> Bool {
+        if backup.isEmpty {
+            pasteboard.clearContents()
+        } else if !backup.write(to: pasteboard) {
+            return false
+        }
         ownedChangeCount = pasteboard.changeCount
         lastChangeCount = pasteboard.changeCount
+        return true
     }
 
     // MARK: - Helpers
+
+    func replace(_ id: SlotIdentifier, with value: ClipboardSlot) {
+        slot(for: id).secureWipe()
+        switch id {
+        case .A: slotA = value
+        case .B: slotB = value
+        case .C: slotC = value
+        case .D: slotD = value
+        case .E: slotE = value
+        }
+        objectWillChange.send()
+    }
 
     func slot(for identifier: SlotIdentifier) -> ClipboardSlot {
         switch identifier {
         case .A: return slotA
         case .B: return slotB
         case .C: return slotC
+        case .D: return slotD
+        case .E: return slotE
         }
     }
 }

@@ -40,8 +40,16 @@ struct DualClipApp: App {
                     .environmentObject(appState.clipboardManager)
             }
         } label: {
-            Image(systemName: "doc.on.clipboard")
+            StatusIcon(handler: appState.shortcutHandler)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+private struct StatusIcon: View {
+    @ObservedObject var handler: ShortcutHandler
+    var body: some View {
+        Image(systemName: handler.confirmation == nil ? "doc.on.clipboard" : "checkmark.circle.fill")
+            .accessibilityLabel("DualClip")
     }
 }

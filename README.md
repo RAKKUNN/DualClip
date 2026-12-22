@@ -29,12 +29,16 @@
 
 ## Features
 
-- **3 Clipboard Slots**: Slot A (system default), Slot B, and Slot C
+- **3–5 clipboard slots**: System A, B and C, plus optional D and E
 - **Customizable Shortcuts**: No hardcoded key conflicts — configure your own shortcuts
 - **Atomic Paste**: Seamlessly pastes from any slot without corrupting your system clipboard
 - **Menu Bar Popover**: Quick-glance view of all slot contents with previews
-- **Privacy First**: All data lives in RAM only — nothing is persisted to disk
+- **Privacy First**: Slot contents stay in memory. Names and settings are saved locally.
 - **Zero Network Access**: No telemetry, no analytics, no internet communication
+
+### 1.4.0
+
+Name slots under Settings → Slots. Assign shortcuts to D and E under Shortcuts. Successful copies can show a checkmark in the menu bar and announce the slot through VoiceOver. The app follows the macOS language (English, Korean, Japanese or Simplified Chinese).
 
 ## Demo
 
@@ -140,7 +144,7 @@ Tests/DualClipCoreTests/    # Unit tests (@testable import DualClipCore)
 - [x] GitHub Actions CI/CD + Notarization
 - [x] Homebrew Cask distribution
 - [ ] Sparkle auto-update framework
-- [ ] VoiceOver accessibility support
+- [x] VoiceOver accessibility support
 
 ## Sponsor
 

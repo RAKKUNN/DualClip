@@ -69,7 +69,8 @@ struct OnboardingView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
-        .frame(width: 300)
+        .frame(width: 340)
+        .onAppear { _ = accessibilityService.isAccessibilityGranted() }
     }
 
     // MARK: - Steps
@@ -84,7 +85,7 @@ struct OnboardingView: View {
                     .foregroundColor(.orange)
             }
 
-            Text("DualClip needs Accessibility access to simulate paste keystrokes (⌘V) when using Slot B/C.")
+            Text("Allow DualClip to send copy and paste shortcuts to the active app.")
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -94,7 +95,7 @@ struct OnboardingView: View {
                     .fill(accessibilityService.isGranted ? Color.green : Color.red)
                     .frame(width: 8, height: 8)
 
-                Text(accessibilityService.isGranted ? "Permission Granted" : "Not Granted")
+                Text(accessibilityService.isGranted ? LocalizedStringKey("Permission Granted") : LocalizedStringKey("Not Granted"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(accessibilityService.isGranted ? .green : .red)
 
@@ -102,11 +103,7 @@ struct OnboardingView: View {
 
                 if !accessibilityService.isGranted {
                     Button("Grant Access") {
-                        AccessibilityService.shared.requestAccessibility()
-                        // Start polling for permission change
-                        AccessibilityService.shared.startPermissionPolling { granted in
-                            // Published property will auto-update the UI
-                        }
+                        AccessibilityService.shared.openAccessibilitySettings()
                     }
                     .controlSize(.small)
                 }
@@ -145,11 +142,11 @@ struct OnboardingView: View {
         }
     }
 
-    private func shortcutRow(label: String, desc: String, keys: String) -> some View {
+    private func shortcutRow(label: LocalizedStringKey, desc: LocalizedStringKey, keys: String) -> some View {
         HStack {
             Text(label)
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .frame(width: 44, alignment: .leading)
+                .frame(width: 58, alignment: .leading)
             Text(desc)
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)

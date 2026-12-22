@@ -1,4 +1,6 @@
 import AppKit
+import ImageIO
+import UniformTypeIdentifiers
 
 /// The type of content stored in a clipboard slot.
 enum ClipboardContentType: Equatable {
@@ -42,19 +44,19 @@ final class ClipboardSlot {
 
     /// Preview text truncated to a given length.
     func preview(maxLength: Int = 40) -> String {
-        guard !isEmpty else { return "(empty)" }
+        guard !isEmpty else { return NSLocalizedString("(empty)", comment: "") }
 
         switch contentType {
         case .image:
-            return "Image"
+            return NSLocalizedString("Image", comment: "")
         case .fileURL:
             if let urls = fileURLs {
                 if urls.count == 1 {
                     return urls[0].lastPathComponent
                 }
-                return "\(urls.count) files"
+                return String(format: NSLocalizedString("%d files", comment: ""), urls.count)
             }
-            return "File"
+            return NSLocalizedString("File", comment: "")
         case .rtf:
             return textPreview(maxLength: maxLength, prefix: "[RTF] ")
         case .text, .none:
@@ -63,9 +65,9 @@ final class ClipboardSlot {
     }
 
     private func textPreview(maxLength: Int, prefix: String = "") -> String {
-        guard let text = textContent, !text.isEmpty else { return "(empty)" }
-        let singleLine = text.replacingOccurrences(of: "\n", with: " ")
-        let available = maxLength - prefix.count
+        guard let text = textContent, !text.isEmpty else { return NSLocalizedString("(empty)", comment: "") }
+        let available = max(0, maxLength - prefix.count)
+        let singleLine = String(text.prefix(available == Int.max ? available : available + 1)).replacingOccurrences(of: "\n", with: " ")
         if singleLine.count <= available {
             return prefix + singleLine
         }
@@ -75,7 +77,10 @@ final class ClipboardSlot {
     // MARK: - Store from Pasteboard
 
     /// Capture the current system pasteboard contents into this slot.
-    func store(from pasteboard: NSPasteboard) {
+    @discardableResult
+    func store(from pasteboard: NSPasteboard, preview: Bool = true) -> Bool {
+        let baseline = pasteboard.changeCount
+        clear()
         var copiedItems: [[NSPasteboard.PasteboardType: Data]] = []
         for item in pasteboard.pasteboardItems ?? [] {
             var copy: [NSPasteboard.PasteboardType: Data] = [:]
@@ -84,15 +89,19 @@ final class ClipboardSlot {
                     copy[type] = data
                 }
             }
-            if !copy.isEmpty {
-                copiedItems.append(copy)
-            }
+            guard !copy.isEmpty else { return false }
+            copiedItems.append(copy)
         }
         storedItems = copiedItems.isEmpty ? nil : copiedItems
-        timestamp = Date()
-
-        // Detect dominant content type and cache
-        detectContentType(from: pasteboard)
+        if preview && !isEmpty {
+            timestamp = Date()
+            detectContentType(from: pasteboard)
+        }
+        guard baseline == pasteboard.changeCount else {
+            clear()
+            return false
+        }
+        return true
     }
 
     /// Store plain text directly (backward-compatible convenience).
@@ -112,18 +121,22 @@ final class ClipboardSlot {
     /// Builds fresh `NSPasteboardItem`s on every call — an item instance can
     /// only ever belong to one pasteboard, so this is what makes repeated
     /// pastes from the same slot work.
-    func write(to pasteboard: NSPasteboard) {
-        guard let storedItems else { return }
-        pasteboard.clearContents()
+    @discardableResult
+    func write(to pasteboard: NSPasteboard) -> Bool {
+        guard let storedItems else { return false }
+        let baseline = pasteboard.changeCount
 
-        let freshItems = storedItems.map { typedData -> NSPasteboardItem in
+        var freshItems: [NSPasteboardItem] = []
+        for typedData in storedItems {
             let item = NSPasteboardItem()
             for (type, data) in typedData {
-                item.setData(data, forType: type)
+                guard item.setData(data, forType: type) else { return false }
             }
-            return item
+            freshItems.append(item)
         }
-        pasteboard.writeObjects(freshItems)
+        guard baseline == pasteboard.changeCount else { return false }
+        pasteboard.clearContents()
+        return pasteboard.writeObjects(freshItems)
     }
 
     // MARK: - Clear
@@ -185,9 +198,21 @@ final class ClipboardSlot {
             return
         }
 
-        if let image = NSImage(pasteboard: pasteboard) {
+        // Keep original bytes for pasting. Decode only a small preview.
+        if let item = storedItems?.first,
+           let type = ([.png, .tiff] + Array(item.keys)).first(where: {
+               item[$0] != nil && UTType($0.rawValue)?.conforms(to: .image) == true
+           }), let bytes = item[type],
+           let source = CGImageSourceCreateWithData(bytes as CFData, nil) {
             contentType = .image
-            imageContent = image
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 96
+            ]
+            if let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+                imageContent = NSImage(cgImage: thumb, size: .zero)
+            }
             textContent = nil
             fileURLs = nil
             return

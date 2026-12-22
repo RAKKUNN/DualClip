@@ -15,83 +15,24 @@ env:
 jobs:
   release:
     name: Build, Sign, Notarize & Release
-    runs-on: macos-14
+    runs-on: macos-15
     # Two-arch build adds ~1 build cycle on top of the ≤20 min notarization poll
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Swift
-        uses: swift-actions/setup-swift@v2
-        with:
-          swift-version: "5.9"
-
       - name: Extract version from tag
         id: version
         run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      - name: Build (Release, universal)
+      - name: Verify version, test and build universal app
         run: |
-          set -euo pipefail
-          APP_NAME="${{ env.APP_NAME }}"
-          SLICES=()
-
-          # Build each architecture separately. The Bundle.module patch below rewrites
-          # generated sources and re-links by hand, so it must run once per slice —
-          # a single `--arch arm64 --arch x86_64` build would leave one slice unpatched.
-          for ARCH in arm64 x86_64; do
-            echo "::group::Build $ARCH"
-
-            swift build -c release --arch "$ARCH" -v 2>&1 | tee "/tmp/build_$ARCH.log" | tail -3
-
-            # Resolve the per-arch bin dir instead of hardcoding .build/release —
-            # with --arch, SPM writes to a triple-specific directory.
-            BIN=$(swift build -c release --arch "$ARCH" --show-bin-path)
-            echo "bin path: $BIN"
-
-            # Patch Bundle.module to use resourceURL (Contents/Resources/) instead of
-            # bundleURL (.app/ root) which codesign rejects as "unsealed contents"
-            ACCESSOR=$(find "$BIN" -name "resource_bundle_accessor.swift" | head -1)
-            echo "--- Patching $ACCESSOR ---"
-            sed -i '' 's/Bundle\.main\.bundleURL/Bundle.main.resourceURL!/' "$ACCESSOR"
-            grep "mainPath" "$ACCESSOR"
-
-            # Recompile entire KeyboardShortcuts module with patched accessor
-            # (SPM uses whole-module-optimization, so all files must be compiled together)
-            grep "resource_bundle_accessor.swift" "/tmp/build_$ARCH.log" \
-              | grep "swift-frontend" | head -1 \
-              | sed 's/-supplementary-output-file-map [^ ]*//' \
-              > "/tmp/recompile_$ARCH.sh"
-            bash "/tmp/recompile_$ARCH.sh"
-
-            # Re-link executable. The log is arch-scoped, so this regex matches
-            # exactly one line — the link command for this slice.
-            grep -E -- "-o .*/release/${APP_NAME}$" "/tmp/build_$ARCH.log" \
-              | head -1 > "/tmp/relink_$ARCH.sh"
-            bash "/tmp/relink_$ARCH.sh"
-
-            # Verify patch is in this slice
-            strings "$BIN/$APP_NAME" | grep -q "resourceURL"
-            echo "✓ $ARCH patch verified in binary"
-
-            # Copy out before the next iteration. Depending on the SPM version,
-            # --show-bin-path may return the same directory for both arches, in
-            # which case the next build would overwrite this slice in place.
-            cp "$BIN/$APP_NAME" "/tmp/$APP_NAME-$ARCH"
-            SLICES+=("/tmp/$APP_NAME-$ARCH")
-            echo "::endgroup::"
-          done
-
-          # Merge slices into a single universal binary
-          mkdir -p /tmp/universal
-          lipo -create "${SLICES[@]}" -output "/tmp/universal/$APP_NAME"
-
-          ARCHS=$(lipo -archs "/tmp/universal/$APP_NAME")
-          echo "universal archs: $ARCHS"
-          echo "$ARCHS" | grep -q "arm64"
-          echo "$ARCHS" | grep -q "x86_64"
-          echo "✓ Universal binary created (arm64 + x86_64)"
+          test "$(plutil -extract CFBundleShortVersionString raw DualClip/Info.plist)" = "$VERSION"
+          swift test
+          scripts/build-app.sh "$RUNNER_TEMP"
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
 
       # --- Code Signing ---
       - name: Import signing certificate
@@ -118,26 +59,6 @@ jobs:
             -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
           security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
-
-      - name: Create .app bundle
-        run: |
-          APP_DIR="${{ runner.temp }}/${{ env.APP_NAME }}.app/Contents"
-          mkdir -p "$APP_DIR/MacOS"
-          mkdir -p "$APP_DIR/Resources"
-
-          cp "/tmp/universal/${{ env.APP_NAME }}" "$APP_DIR/MacOS/"
-
-          # Copy SPM resource bundles into Contents/Resources/.
-          # Scoped to one slice's bin dir — resource bundles are arch-independent,
-          # and an unscoped find would now match both slices and copy twice.
-          ARM_BIN=$(swift build -c release --arch arm64 --show-bin-path)
-          find "$ARM_BIN" -name "*.bundle" -exec cp -R {} "$APP_DIR/Resources/" \;
-          echo "=== Resources ==="
-          ls -la "$APP_DIR/Resources/" || true
-          test -n "$(ls -A "$APP_DIR/Resources/")" || { echo "resource bundle missing"; exit 1; }
-
-          cp ${{ env.APP_NAME }}/Info.plist "$APP_DIR/"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ steps.version.outputs.VERSION }}" "$APP_DIR/Info.plist"
 
       - name: Sign the app
         env:
@@ -223,6 +144,13 @@ jobs:
           name: "${{ env.APP_NAME }} ${{ steps.version.outputs.VERSION }}"
           generate_release_notes: true
           body: |
+            ## What's new in 1.4.0
+
+            - Name your slots and enable D and E in Settings → Slots.
+            - Queue rapid shortcuts, preserve empty clipboards and respect new copies during paste.
+            - See a menu bar confirmation or hear VoiceOver announce successful copies.
+            - Smaller image previews and English, Korean, Japanese and Simplified Chinese interfaces.
+
             ## Installation
 
             ### Homebrew (recommended)

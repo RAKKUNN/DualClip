@@ -6,7 +6,7 @@ final class SlotIdentifierTests: XCTestCase {
     /// The menu bar popover renders `allCases` in order, so A/B/C is not just
     /// cosmetic — reordering would silently reshuffle the UI.
     func testAllCasesAreInDisplayOrder() {
-        XCTAssertEqual(SlotIdentifier.allCases, [.A, .B, .C])
+        XCTAssertEqual(SlotIdentifier.allCases, [.A, .B, .C, .D, .E])
     }
 
     func testIdentifierMatchesRawValue() {

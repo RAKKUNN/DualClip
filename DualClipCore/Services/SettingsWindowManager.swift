@@ -7,6 +7,7 @@ final class SettingsWindowManager {
 
     static let shared = SettingsWindowManager()
 
+    private var closeObserver: NSObjectProtocol?
     private var window: NSWindow?
 
     private init() {}
@@ -25,22 +26,23 @@ final class SettingsWindowManager {
         let hostingController = NSHostingController(rootView: settingsView)
 
         let newWindow = NSWindow(contentViewController: hostingController)
-        newWindow.title = "DualClip Settings"
+        newWindow.title = "DualClip · " + NSLocalizedString("Settings", comment: "")
         newWindow.styleMask = [.titled, .closable]
-        newWindow.setContentSize(NSSize(width: 420, height: 320))
+        newWindow.setContentSize(NSSize(width: 500, height: 460))
         newWindow.center()
         newWindow.isReleasedWhenClosed = false
         newWindow.level = .floating
 
         // Revert activation policy when window closes
-        NotificationCenter.default.addObserver(
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+        closeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification,
             object: newWindow,
             queue: .main
         ) { [weak self] _ in
             self?.window = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(200)) {
-                NSApp.setActivationPolicy(.accessory)
+                if self?.window == nil { NSApp.setActivationPolicy(.accessory) }
             }
         }
 

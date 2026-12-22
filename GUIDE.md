@@ -98,7 +98,11 @@ Click **"Get Started"** to proceed to the main interface.
 
 ## 3. Core Concept: 3 Clipboard Slots
 
-DualClip provides three independent clipboard slots:
+DualClip starts with three slots. Choose **Settings → Slots** to enable D and E, or to give any slot a name of up to 24 characters. Names and preferences are stored locally. Hiding a slot clears its contents. Set copy and paste keys for new slots under **Shortcuts**. Reopen DualClip from Finder to reach Settings directly when the app is running.
+
+**Settings → General** controls the checkmark and VoiceOver copy confirmation. The packaged app follows macOS language preferences (English, Korean, Japanese and Simplified Chinese).
+
+The default shortcuts are:
 
 ### Slot A — System Clipboard
 
@@ -173,7 +177,7 @@ Click the clipboard icon in the menu bar to open the **popover window**.
 
 ```
 ┌──────────────────────────────┐
-│  DualClip          Clear All │  ← Header (clears Slots B & C)
+│  DualClip          Clear All │  ← Header (clears all private slots)
 ├──────────────────────────────┤
 │  [A] System clipboard        │  ← Slot A: current system clipboard
 │      "Copied text preview…"  │
@@ -195,8 +199,8 @@ Click the clipboard icon in the menu bar to open the **popover window**.
 - **Slot Badge (A/B/C)**: Color-coded identifiers (A = blue, B = orange, C = purple)
 - **Preview**: Displays the first 40 characters of stored text in a single line
 - **Timestamp**: Shows when content was copied in relative format (e.g., "3 seconds ago")
-- **✕ Button**: Clears the content of the individual slot (Slots B and C only)
-- **Clear All**: Clears Slots B and C simultaneously (Slot A is unaffected as it mirrors the system clipboard)
+- **✕ Button**: Clears the content of the individual slot (all private slots)
+- **Clear All**: Clears all private slots (Slot A is unaffected as it mirrors the system clipboard)
 - **Status Dot**: Green = Accessibility granted; Red = not granted (click to open System Settings)
 - **Settings**: Opens the shortcut customization window
 - **Quit**: Terminates the application
@@ -271,6 +275,8 @@ Shortcuts Tab:
 ```
 
 ### Why Does It Work This Way?
+
+DualClip queues up to eight pending operations and checks the frontmost application before sending a shortcut. An empty original clipboard is restored to empty. While capturing a copy, macOS reports a change count without identifying the writer. Avoid copying unrelated data during the capture window (up to 600 ms). Paste restoration preserves external writes observed during the delay. Clipboard access across processes has no atomic compare-and-swap guarantee.
 
 macOS paste (⌘V) always reads from the **system clipboard (`NSPasteboard.general`)**. To paste content from Slot B, DualClip must temporarily replace the system clipboard. Atomic Paste completes this entire cycle — backup, swap, paste, restore — **within about 200ms**, so the user never notices the clipboard was momentarily changed. If something else writes to the clipboard during that window (you pressing ⌘C, say), DualClip skips the restore rather than overwriting what you just copied.
 
@@ -386,7 +392,7 @@ DualClipCore/                      # Library target — all app logic
 │   └── AppDelegate.swift          # Permission checks, lifecycle
 ├── Models/
 │   ├── ClipboardSlot.swift        # Slot data model
-│   └── SlotIdentifier.swift       # A/B/C enum
+│   └── SlotIdentifier.swift       # A through E
 ├── Services/
 │   ├── ClipboardManager.swift     # Clipboard polling (0.5s interval)
 │   ├── AtomicPasteService.swift   # Atomic Paste implementation

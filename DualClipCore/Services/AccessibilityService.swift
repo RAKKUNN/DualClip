@@ -58,19 +58,4 @@ final class AccessibilityService: ObservableObject {
     func isSecureInputActive() -> Bool {
         return IsSecureEventInputEnabled()
     }
-
-    /// Periodically re-check permission status (useful after user grants access).
-    func startPermissionPolling(interval: TimeInterval = 2.0, completion: @escaping (Bool) -> Void) {
-        Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] timer in
-            guard let self = self else {
-                timer.invalidate()
-                return
-            }
-            let granted = self.isAccessibilityGranted()
-            if granted {
-                timer.invalidate()
-                completion(true)
-            }
-        }
-    }
 }

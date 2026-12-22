@@ -1,10 +1,10 @@
 import Foundation
 
-/// Identifies the three clipboard slots available in DualClip.
+/// Identifies the available clipboard slots available in DualClip.
 enum SlotIdentifier: String, CaseIterable, Identifiable {
     case A
     case B
-    case C
+    case C, D, E
 
     var id: String { rawValue }
 
@@ -12,15 +12,9 @@ enum SlotIdentifier: String, CaseIterable, Identifiable {
         switch self {
         case .A: return "Slot A (System)"
         case .B: return "Slot B"
-        case .C: return "Slot C"
+        case .C, .D, .E: return "Slot " + rawValue
         }
     }
 
-    var shortLabel: String {
-        switch self {
-        case .A: return "A"
-        case .B: return "B"
-        case .C: return "C"
-        }
-    }
+    var shortLabel: String { rawValue }
 }

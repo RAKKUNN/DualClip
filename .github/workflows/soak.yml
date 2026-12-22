@@ -1,0 +1,16 @@
+name: Clipboard endurance
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  soak:
+    runs-on: macos-15
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --filter ClipboardQueueTests.testClipboardLoad
+        env:
+          DUALCLIP_SOAK_SECONDS: 3600

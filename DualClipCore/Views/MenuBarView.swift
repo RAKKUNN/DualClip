@@ -5,6 +5,8 @@ import KeyboardShortcuts
 struct MenuBarView: View {
     @EnvironmentObject var clipboardManager: ClipboardManager
 
+    @ObservedObject private var access = AccessibilityService.shared
+
     var body: some View {
         VStack(spacing: 0) {
             // Header
@@ -20,7 +22,7 @@ struct MenuBarView: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Clear slots B and C")
+                .help("Clear all private slots")
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)
@@ -33,11 +35,10 @@ struct MenuBarView: View {
                 SlotRowView(identifier: .A)
                     .help("System clipboard (⌘C / ⌘V)")
 
-                SlotRowView(identifier: .B)
-                    .help(shortcutHint(copy: .copyB, paste: .pasteB))
-
-                SlotRowView(identifier: .C)
-                    .help(shortcutHint(copy: .copyC, paste: .pasteC))
+                ForEach(clipboardManager.visibleSlots.dropFirst()) { id in
+                    SlotRowView(identifier: id)
+                        .help(shortcutHint(copy: id.shortcuts.copy, paste: id.shortcuts.paste))
+                }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 8)
@@ -60,18 +61,15 @@ struct MenuBarView: View {
 
                 Spacer()
 
-                // Accessibility status indicator
-                Circle()
-                    .fill(AccessibilityService.shared.isGranted ? Color.green : Color.red)
-                    .frame(width: 6, height: 6)
-                    .help(AccessibilityService.shared.isGranted
-                          ? "Accessibility: Granted"
-                          : "Accessibility: Not Granted — Click to fix")
-                    .onTapGesture {
-                        if !AccessibilityService.shared.isGranted {
-                            AccessibilityService.shared.openAccessibilitySettings()
-                        }
-                    }
+                Button {
+                    access.openAccessibilitySettings()
+                } label: {
+                    Image(systemName: access.isGranted ? "checkmark.shield" : "exclamationmark.triangle")
+                        .foregroundStyle(access.isGranted ? Color.green : Color.orange)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(access.isGranted ? Text("Permission Granted") : Text("Grant Access"))
+                .help(access.isGranted ? Text("Permission Granted") : Text("Grant Access"))
 
                 Button {
                     NSApplication.shared.terminate(nil)
@@ -88,7 +86,8 @@ struct MenuBarView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
-        .frame(width: 280)
+        .frame(width: 330)
+        .onAppear { _ = access.isAccessibilityGranted() }
     }
 
     private func openSettings() {
@@ -96,8 +95,8 @@ struct MenuBarView: View {
     }
 
     private func shortcutHint(copy: KeyboardShortcuts.Name, paste: KeyboardShortcuts.Name) -> String {
-        let copyStr = KeyboardShortcuts.getShortcut(for: copy)?.description ?? "Not set"
-        let pasteStr = KeyboardShortcuts.getShortcut(for: paste)?.description ?? "Not set"
-        return "Copy: \(copyStr) / Paste: \(pasteStr)"
+        let copyStr = KeyboardShortcuts.getShortcut(for: copy)?.description ?? NSLocalizedString("Not set", comment: "")
+        let pasteStr = KeyboardShortcuts.getShortcut(for: paste)?.description ?? NSLocalizedString("Not set", comment: "")
+        return NSLocalizedString("Copy", comment: "") + " " + copyStr + " / " + NSLocalizedString("Paste", comment: "") + " " + pasteStr
     }
 }

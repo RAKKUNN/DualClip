@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject var clipboardManager: ClipboardManager
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
+    @AppStorage("copyFeedback") private var feedback = true
     @AppStorage(AtomicPasteService.restoreDelayDefaultsKey)
     private var pasteRestoreDelayMs = AtomicPasteService.defaultRestoreDelayMs
 
@@ -32,6 +33,9 @@ struct SettingsView: View {
                     Label("General", systemImage: "gear")
                 }
 
+            slotsTab
+                .tabItem { Label("Slots", systemImage: "square.stack") }
+
             shortcutsTab
                 .tabItem {
                     Label("Shortcuts", systemImage: "keyboard")
@@ -42,7 +46,7 @@ struct SettingsView: View {
                     Label("About", systemImage: "info.circle")
                 }
         }
-        .frame(width: 420, height: 320)
+        .frame(width: 500, height: 460)
     }
 
     /// Resolve app version: Bundle (release .app) → source Info.plist (dev swift run)
@@ -88,12 +92,16 @@ struct SettingsView: View {
                     .foregroundColor(.secondary)
             }
 
+            Section {
+                Toggle("Confirm copies in the menu bar", isOn: $feedback)
+            }
+
             Section("Paste Timing") {
                 Slider(value: restoreDelayBinding, in: Self.restoreDelayRange, step: 50) {
-                    Text("Restore delay: \(pasteRestoreDelayMs) ms")
+                    Text("Restore delay") + Text("  \(pasteRestoreDelayMs) ms")
                 }
 
-                Text("How long slot content stays on the clipboard before your own content is put back. Increase this if pasting into slower apps occasionally fails.")
+                Text("Increase the delay if a slow app misses a paste.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -102,30 +110,49 @@ struct SettingsView: View {
         .padding()
     }
 
-    // MARK: - Shortcuts Tab
+    private var slotsTab: some View {
+        Form {
+            Section {
+                Picker("Active slots", selection: Binding(get: { clipboardManager.extraSlots },
+                                                          set: clipboardManager.setExtraSlots)) {
+                    Text("A – C").tag(0)
+                    Text("A – D").tag(1)
+                    Text("A – E").tag(2)
+                }
+                .pickerStyle(.segmented)
+                Text("Hidden slots are cleared. Assign new shortcuts in Shortcuts.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Slot names") {
+                ForEach(clipboardManager.visibleSlots) { id in
+                    TextField(id.rawValue, text: Binding(
+                        get: { clipboardManager.names[id.rawValue] ?? "" },
+                        set: { clipboardManager.rename(id, $0) }),
+                        prompt: Text("Slot") + Text(" " + id.rawValue))
+                        .accessibilityLabel(Text("Slot") + Text(" " + id.rawValue))
+                }
+                Text("Names are saved on this Mac. Leave blank to use the default.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .padding()
+    }
 
     private var shortcutsTab: some View {
         Form {
-            Section {
-                Text("Customize keyboard shortcuts for each clipboard slot.")
-                    .font(.callout)
-                    .foregroundColor(.secondary)
-            }
-
-            Section("Slot B") {
-                KeyboardShortcuts.Recorder("Copy to Slot B:", name: .copyB)
-                KeyboardShortcuts.Recorder("Paste from Slot B:", name: .pasteB)
-            }
-
-            Section("Slot C") {
-                KeyboardShortcuts.Recorder("Copy to Slot C:", name: .copyC)
-                KeyboardShortcuts.Recorder("Paste from Slot C:", name: .pasteC)
-            }
-
-            Section {
-                Button("Reset to Defaults") {
-                    KeyboardShortcuts.reset([.copyB, .pasteB, .copyC, .pasteC])
+            ForEach(clipboardManager.visibleSlots.dropFirst()) { id in
+                Section {
+                    KeyboardShortcuts.Recorder(for: id.shortcuts.copy) { Text("Copy") }
+                    KeyboardShortcuts.Recorder(for: id.shortcuts.paste) { Text("Paste") }
+                } header: {
+                    Text(clipboardManager.name(id))
                 }
+            }
+            Button("Reset to Defaults") {
+                KeyboardShortcuts.reset(clipboardManager.visibleSlots.dropFirst().flatMap {
+                    [$0.shortcuts.copy, $0.shortcuts.paste]
+                })
             }
         }
         .formStyle(.grouped)
@@ -158,6 +185,7 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
+                Link("Latest release", destination: URL(string: "https://github.com/RAKKUNN/DualClip/releases/latest")!)
                 Link("GitHub Repository",
                      destination: URL(string: "https://github.com/RAKKUNN/DualClip")!)
                     .font(.caption)

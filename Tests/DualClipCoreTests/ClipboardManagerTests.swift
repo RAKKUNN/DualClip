@@ -197,13 +197,13 @@ final class ClipboardManagerTests: XCTestCase {
         XCTAssertEqual(pasteboard.string(forType: .string), "original")
     }
 
-    func testRestoringAnEmptyBackupLeavesThePasteboardAlone() {
+    func testRestoringAnEmptyBackupClearsTemporaryData() {
         write("keep me")
         let manager = makeManager()
 
         manager.restoreSystemClipboard(ClipboardSlot())
 
-        XCTAssertEqual(pasteboard.string(forType: .string), "keep me")
+        XCTAssertNil(pasteboard.string(forType: .string))
     }
 
     // MARK: - Lookup

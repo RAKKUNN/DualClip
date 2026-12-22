@@ -133,7 +133,7 @@ const HowStage = ({ step }) => {
 
 const Features = () => {
   const features = [
-    { icon: <Icon.Slots size={18}/>, title: '3 dedicated slots', desc: 'A, B and C — labelled, isolated, instantly addressable. No history list to scroll.' },
+    { icon: <Icon.Slots size={18}/>, title: '3–5 dedicated slots', desc: 'Name your slots and optionally enable D and E. No history list to scroll.' },
     { icon: <Icon.Keyboard size={18}/>, title: 'Customizable shortcuts', desc: 'Bind copy & paste to any modifier combination. Defaults make sense; rebinds take seconds.' },
     { icon: <Icon.Zap size={18}/>, title: 'Atomic paste · ~200ms', desc: 'DualClip swaps in your slot, pastes, and restores your system clipboard before you blink. Tune the timing if an app needs longer.' },
     { icon: <Icon.Menubar size={18}/>, title: 'Menu bar popover', desc: 'A peek at what\u2019s in each slot — text, code, or image preview — without leaving the keyboard.' },
@@ -169,7 +169,7 @@ const Demo = () => (
     <div className="container">
       <div className="section-head">
         <div className="eyebrow"><span className="dot"/> See it</div>
-        <h2>Text, code, images. <span className="muted">Same three keys.</span></h2>
+        <h2>Text, code, images. <span className="muted">Same shortcuts.</span></h2>
       </div>
       <div className="demo-tabs" role="tablist">
         <button role="tab" id="demo-tab-text" aria-controls="demo-panel-text" aria-selected="true"
@@ -197,7 +197,7 @@ const Demo = () => (
 
 const Compare = () => {
   const rows = [
-    { label: 'Approach', history: 'Time-ordered list', dualclip: 'Three named slots' },
+    { label: 'Approach', history: 'Time-ordered list', dualclip: '3–5 named slots' },
     { label: 'Recall model', history: 'Open UI, scroll, click', dualclip: 'Press one shortcut' },
     { label: 'Disk writes', history: 'Database / SQLite', dualclip: 'None — RAM only' },
     { label: 'Network', history: 'Often telemetry / cloud sync', dualclip: 'None' },
@@ -246,7 +246,7 @@ const Privacy = () => (
         <h2>Auditable, MIT-licensed, refreshingly boring.</h2>
         <p className="lede">
           Every line of the app is on GitHub. There is no server. There is no analytics endpoint.
-          Slot contents live in a Swift array in RAM and are wiped when the process exits. You can
+          DualClip stores preferences locally and keeps slot contents in memory. You can
           read the code in an afternoon.
         </p>
         <div className="privacy-ctas">

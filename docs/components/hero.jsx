@@ -50,7 +50,7 @@ const MenuBarPopover = ({ active = 'A' }) => {
 };
 
 const HEADLINE_VARIANTS = {
-  "zero-history": <>Three clipboards.<br/><span className="headline-em">Zero history.</span></>,
+  "zero-history": <>Up to five slots.<br/><span className="headline-em">Zero history.</span></>,
   "where-not-when": <><span className="headline-em">Where</span>, not when.</>,
   "by-the-letter": <>Stash by the letter.<br/><span className="headline-em">A, B, or C.</span></>,
 };
@@ -71,9 +71,9 @@ const Hero = ({ headlineVariant = 'zero-history', showShortcuts = true }) => {
             {HEADLINE_VARIANTS[headlineVariant] || HEADLINE_VARIANTS["zero-history"]}
           </h1>
           <p className="lede hero-lede">
-            DualClip gives you three dedicated clipboard slots — A, B, C — with their own
-            keyboard shortcuts. Decide where things go. Recall them instantly. Nothing ever
-            touches the disk.
+            Start with A, B and C. Add D and E when you need them.
+            Name each slot and recall its contents with your own shortcuts.
+            DualClip keeps clipboard data in memory.
           </p>
 
           <div className="hero-install">

@@ -18,9 +18,13 @@ struct SlotRowView: View {
                 .frame(width: 24, height: 24)
                 .background(badgeColor)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
+                .accessibilityHidden(true)
 
             // Content area
             VStack(alignment: .leading, spacing: 2) {
+                Text(clipboardManager.name(identifier))
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
                 HStack(spacing: 4) {
                     contentTypeIcon
                     Text(slot.preview())
@@ -35,7 +39,8 @@ struct SlotRowView: View {
                         .foregroundColor(.secondary)
                 }
             }
-
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("slot-" + identifier.rawValue)
             Spacer()
 
             // Image thumbnail (for image content)
@@ -45,9 +50,10 @@ struct SlotRowView: View {
                     .aspectRatio(contentMode: .fill)
                     .frame(width: 28, height: 28)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .accessibilityHidden(true)
             }
 
-            // Clear button (only for non-empty B/C slots)
+            // Clear button (only for non-empty private slots)
             if identifier != .A && !slot.isEmpty {
                 Button {
                     clipboardManager.clearSlot(identifier)
@@ -57,7 +63,8 @@ struct SlotRowView: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Clear \(identifier.displayName)")
+                .accessibilityLabel(Text("Clear") + Text(" " + clipboardManager.name(identifier)))
+                .help(Text("Clear") + Text(" " + clipboardManager.name(identifier)))
             }
         }
         .padding(.vertical, 4)
@@ -95,6 +102,8 @@ struct SlotRowView: View {
         case .A: return .blue
         case .B: return .orange
         case .C: return .purple
+        case .D: return .teal
+        case .E: return .pink
         }
     }
 }
