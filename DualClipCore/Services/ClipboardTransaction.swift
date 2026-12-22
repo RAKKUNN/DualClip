@@ -25,13 +25,28 @@ final class ClipboardTransaction {
 
     var unchanged: Bool { board.changeCount == (owned ?? baseline) }
 
+    private(set) var awaitingData = false
+
     func capture(expected: String?, configure: (ClipboardSlot) -> Void) -> ClipboardSlot? {
+        awaitingData = false
         let count = board.changeCount
         guard count == baseline &+ 1 else { return nil }
-        if let expected, board.string(forType: .string) != expected { return nil }
+        if let expected {
+            guard let value = board.string(forType: .string) else {
+                awaitingData = true
+                return nil
+            }
+            guard value == expected else { return nil }
+            // A confirmed selection still needs restoration if another format
+            // fails to materialize. Ownership is checked again before restoring.
+            owned = count
+        }
         let slot = ClipboardSlot()
         configure(slot)
-        guard slot.store(from: board), !slot.isEmpty, board.changeCount == count else { return nil }
+        guard slot.store(from: board), !slot.isEmpty, board.changeCount == count else {
+            awaitingData = board.changeCount == count
+            return nil
+        }
         owned = count
         return slot
     }
@@ -40,7 +55,12 @@ final class ClipboardTransaction {
         guard let owned, board.changeCount == owned else { return true }
         self.owned = nil
         guard write(backup) else { return false }
-        if board.changeCount == owned &+ 1 { restoredBaseline = baseline }
+        if board.changeCount == owned &+ 1 {
+            let check = ClipboardSlot()
+            guard check.store(from: board, preview: false),
+                  check.storedItems == backup.storedItems else { return false }
+            restoredBaseline = baseline
+        }
         return true
     }
 }

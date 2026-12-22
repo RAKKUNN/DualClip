@@ -116,4 +116,47 @@ final class TransactionTests: XCTestCase {
             }
         }
     }
+
+    func testOverlappingKeysSettleBeforeTemporaryWrite() {
+        var busy = true
+        var work: [() -> Void] = []
+        var deliveries: [String] = []
+        let q = ClipboardQueue(manager: manager, target: { 1 }, send: { [self] _ in
+            deliveries.append(board.string(forType: .string) ?? "")
+            return true
+        }, delay: { $0() }, inputBusy: { busy }, schedule: { work.append($0) })
+        manager.slotC.store("C")
+        q.enqueue(.paste, .B)
+        q.enqueue(.paste, .C)
+        work.removeFirst()()
+        XCTAssertEqual(board.string(forType: .string), "original")
+        XCTAssertTrue(deliveries.isEmpty)
+        busy = false
+        while !work.isEmpty { work.removeFirst()() }
+        XCTAssertEqual(deliveries, ["B", "C"])
+        XCTAssertEqual(board.string(forType: .string), "original")
+    }
+
+    func testPromisedContentsArriveAfterOwnershipChange() throws {
+        var retry: (() -> Void)?
+        var keys = 0
+        let q = ClipboardQueue(manager: manager, target: { 1 }, send: { [self] _ in
+            keys += 1
+            board.clearContents()
+            return true
+        }, selection: { _ in "late" }, schedule: { retry = $0 })
+        q.enqueue(.copy, .B)
+        XCTAssertTrue(board.setString("late", forType: .string))
+        try XCTUnwrap(retry)()
+        XCTAssertEqual(keys, 1)
+        XCTAssertEqual(manager.slotB.textContent, "late")
+        XCTAssertEqual(board.string(forType: .string), "original")
+    }
+
+    func testRestoreChecksActualBytes() throws {
+        let tx = try XCTUnwrap(ClipboardTransaction(board))
+        XCTAssertTrue(tx.install { manager.writeSlotToSystemClipboard(.B) })
+        XCTAssertFalse(tx.restore { _ in put("wrong"); return true })
+        XCTAssertNil(tx.restoredBaseline)
+    }
 }

@@ -31,8 +31,13 @@ final class AtomicPasteService {
 
     // MARK: - CGEvent Key Simulation
 
+    func inputBusy() -> Bool {
+        CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_V)) ||
+            CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_C))
+    }
+
     func send(_ action: ClipboardQueue.Action, to pid: pid_t) -> Bool {
-        guard let source = CGEventSource(stateID: .hidSystemState) else { return false }
+        guard let source = CGEventSource(stateID: .privateState) else { return false }
         let code = CGKeyCode(action == .copy ? kVK_ANSI_C : kVK_ANSI_V)
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false)
