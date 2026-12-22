@@ -172,12 +172,11 @@ jobs:
           overwrite_files: false
           generate_release_notes: true
           body: |
-            ## What's new in 1.4.0
+            ## What's new in ${{ steps.version.outputs.VERSION }}
 
-            - Name your slots and enable D and E in Settings → Slots.
-            - Queue rapid shortcuts, preserve empty clipboards and respect new copies during paste.
-            - See a menu bar confirmation or hear VoiceOver announce successful copies.
-            - Smaller image previews and English, Korean, Japanese and Simplified Chinese interfaces.
+            - Hiding D or E no longer disables a matching shortcut on an active slot.
+            - Each shortcut runs one action. Conflicts are marked in Settings → Shortcuts.
+            - System copy and paste remain reserved. Hiding a nonempty slot now requires confirmation.
 
             ## Installation
 

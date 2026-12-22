@@ -14,7 +14,12 @@ final class ClipboardManager: ObservableObject {
     @Published private(set) var names: [String: String]
     private let defaults: UserDefaults
     var visibleSlots: [SlotIdentifier] { Array(SlotIdentifier.allCases.prefix(3 + extraSlots)) }
-    var onSlotsChanged: (() -> Void)?
+    @Published var shortcutBlocks: [ShortcutPlan.Name: ShortcutPlan.Block] = [:]
+    var refreshShortcuts: (() -> Void)?
+
+    func wouldClearContent(_ count: Int) -> Bool {
+        visibleSlots.dropFirst(3 + min(2, max(0, count))).contains { hasContent(for: $0) }
+    }
 
     func setExtraSlots(_ count: Int) {
         extraSlots = min(2, max(0, count))
@@ -22,7 +27,7 @@ final class ClipboardManager: ObservableObject {
         for id in SlotIdentifier.allCases where !visibleSlots.contains(id) {
             slot(for: id).secureWipe()
         }
-        onSlotsChanged?()
+        refreshShortcuts?()
     }
 
     func rename(_ id: SlotIdentifier, _ value: String) {

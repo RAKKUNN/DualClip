@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject var clipboardManager: ClipboardManager
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
+    @State private var pendingSlotCount: Int?
     @AppStorage("copyFeedback") private var feedback = true
     @AppStorage(AtomicPasteService.restoreDelayDefaultsKey)
     private var pasteRestoreDelayMs = AtomicPasteService.defaultRestoreDelayMs
@@ -47,6 +48,15 @@ struct SettingsView: View {
                 }
         }
         .frame(width: 500, height: 460)
+        .alert("Clear contents of hidden slots?", isPresented: Binding(
+            get: { pendingSlotCount != nil },
+            set: { if !$0 { pendingSlotCount = nil } }
+        ), presenting: pendingSlotCount) { count in
+            Button("Cancel", role: .cancel) {}
+            Button("Clear and hide", role: .destructive) {
+                clipboardManager.setExtraSlots(count)
+            }
+        }
     }
 
     /// Resolve app version: Bundle (release .app) → source Info.plist (dev swift run)
@@ -114,7 +124,13 @@ struct SettingsView: View {
         Form {
             Section {
                 Picker("Active slots", selection: Binding(get: { clipboardManager.extraSlots },
-                                                          set: clipboardManager.setExtraSlots)) {
+                                                          set: { count in
+                    if clipboardManager.wouldClearContent(count) {
+                        pendingSlotCount = count
+                    } else {
+                        clipboardManager.setExtraSlots(count)
+                    }
+                })) {
                     Text("A – C").tag(0)
                     Text("A – D").tag(1)
                     Text("A – E").tag(2)
@@ -139,12 +155,33 @@ struct SettingsView: View {
         .padding()
     }
 
+    @ViewBuilder
+    private func shortcutRow(_ name: ShortcutPlan.Name, label: LocalizedStringKey) -> some View {
+        KeyboardShortcuts.Recorder(for: name, onChange: { _ in
+            clipboardManager.refreshShortcuts?()
+        }) { Text(label) }
+        if let block = clipboardManager.shortcutBlocks[name] {
+            Label {
+                switch block {
+                case .system:
+                    Text("Reserved for system copy and paste. Choose another shortcut.")
+                case .duplicate:
+                    Text("Inactive. An earlier action uses this shortcut.")
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }
+            .font(.caption)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var shortcutsTab: some View {
         Form {
             ForEach(clipboardManager.visibleSlots.dropFirst()) { id in
                 Section {
-                    KeyboardShortcuts.Recorder(for: id.shortcuts.copy) { Text("Copy") }
-                    KeyboardShortcuts.Recorder(for: id.shortcuts.paste) { Text("Paste") }
+                    shortcutRow(id.shortcuts.copy, label: "Copy")
+                    shortcutRow(id.shortcuts.paste, label: "Paste")
                 } header: {
                     Text(clipboardManager.name(id))
                 }
@@ -153,6 +190,7 @@ struct SettingsView: View {
                 KeyboardShortcuts.reset(clipboardManager.visibleSlots.dropFirst().flatMap {
                     [$0.shortcuts.copy, $0.shortcuts.paste]
                 })
+                clipboardManager.refreshShortcuts?()
             }
         }
         .formStyle(.grouped)

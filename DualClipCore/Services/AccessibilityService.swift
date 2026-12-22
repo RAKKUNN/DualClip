@@ -21,7 +21,7 @@ final class AccessibilityService: ObservableObject {
     func isAccessibilityGranted() -> Bool {
         let granted = AXIsProcessTrusted()
         DispatchQueue.main.async {
-            self.isGranted = granted
+            if self.isGranted != granted { self.isGranted = granted }
         }
         return granted
     }

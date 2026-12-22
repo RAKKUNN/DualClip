@@ -30,6 +30,16 @@ struct MenuBarView: View {
 
             Divider()
 
+            if !clipboardManager.shortcutBlocks.isEmpty {
+                Button { openSettings() } label: {
+                    Label("Shortcut conflict. Check Settings → Shortcuts.",
+                          systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+            }
+
             // Slot list
             VStack(spacing: 4) {
                 SlotRowView(identifier: .A)
@@ -95,8 +105,14 @@ struct MenuBarView: View {
     }
 
     private func shortcutHint(copy: KeyboardShortcuts.Name, paste: KeyboardShortcuts.Name) -> String {
-        let copyStr = KeyboardShortcuts.getShortcut(for: copy)?.description ?? NSLocalizedString("Not set", comment: "")
-        let pasteStr = KeyboardShortcuts.getShortcut(for: paste)?.description ?? NSLocalizedString("Not set", comment: "")
+        func description(_ name: KeyboardShortcuts.Name) -> String {
+            guard clipboardManager.shortcutBlocks[name] == nil else {
+                return NSLocalizedString("Inactive", comment: "")
+            }
+            return name.shortcut?.description ?? NSLocalizedString("Not set", comment: "")
+        }
+        let copyStr = description(copy)
+        let pasteStr = description(paste)
         return NSLocalizedString("Copy", comment: "") + " " + copyStr + " / " + NSLocalizedString("Paste", comment: "") + " " + pasteStr
     }
 }

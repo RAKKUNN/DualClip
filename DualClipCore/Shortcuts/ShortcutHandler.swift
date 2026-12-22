@@ -22,17 +22,28 @@ final class ShortcutHandler: ObservableObject {
             }
         }
         for id in SlotIdentifier.allCases.dropFirst() {
-            KeyboardShortcuts.onKeyUp(for: id.shortcuts.copy) { [weak self] in self?.queue.enqueue(.copy, id) }
-            KeyboardShortcuts.onKeyUp(for: id.shortcuts.paste) { [weak self] in self?.queue.enqueue(.paste, id) }
-        }
-        manager.onSlotsChanged = { [weak manager] in
-            guard let manager else { return }
-            for id in [SlotIdentifier.D, .E] {
-                let keys = [id.shortcuts.copy, id.shortcuts.paste]
-                if manager.visibleSlots.contains(id) { KeyboardShortcuts.enable(keys) }
-                else { KeyboardShortcuts.disable(keys) }
+            let pair = id.shortcuts
+            KeyboardShortcuts.onKeyUp(for: pair.copy) { [weak self] in
+                guard self?.enabled.contains(pair.copy) == true else { return }
+                self?.queue.enqueue(.copy, id)
+            }
+            KeyboardShortcuts.onKeyUp(for: pair.paste) { [weak self] in
+                guard self?.enabled.contains(pair.paste) == true else { return }
+                self?.queue.enqueue(.paste, id)
             }
         }
-        manager.onSlotsChanged?()
+        manager.refreshShortcuts = { [weak self, weak manager] in
+            guard let self, let manager else { return }
+            let plan = ShortcutPlan(slots: manager.visibleSlots)
+            self.enabled = Set(plan.enabled)
+            KeyboardShortcuts.disable(plan.unregister)
+            // Editing or clearing a duplicate unregisters its former key
+            // globally. Re-enable the owner even if its binding didn't change.
+            KeyboardShortcuts.enable(plan.enabled)
+            manager.shortcutBlocks = plan.blocked
+        }
+        manager.refreshShortcuts?()
     }
+
+    private var enabled = Set<KeyboardShortcuts.Name>()
 }

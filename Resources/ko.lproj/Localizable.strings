@@ -51,3 +51,10 @@
 "Image" = "이미지";
 "File" = "파일";
 "%d files" = "파일 %d개";
+"Reserved for system copy and paste. Choose another shortcut." = "시스템 복사·붙여넣기 키입니다. 다른 단축키를 선택하세요.";
+"Inactive. An earlier action uses this shortcut." = "앞선 동작과 단축키가 겹쳐 이 동작은 실행되지 않습니다.";
+"Shortcut conflict. Check Settings → Shortcuts." = "단축키 충돌 · 설정 → 단축키에서 확인하세요.";
+"Inactive" = "비활성";
+"Clear contents of hidden slots?" = "숨길 슬롯의 내용을 지울까요?";
+"Cancel" = "취소";
+"Clear and hide" = "비우고 숨기기";

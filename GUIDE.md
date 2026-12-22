@@ -4,7 +4,7 @@
 
 # DualClip User Guide
 
-DualClip is a multi-slot clipboard manager that lives in the macOS menu bar. It keeps your existing clipboard (⌘C/⌘V) untouched while giving you two additional slots (B and C) accessible via customizable keyboard shortcuts.
+DualClip is a multi-slot clipboard manager that lives in the macOS menu bar. It keeps your existing clipboard (⌘C/⌘V) untouched while giving you up to four additional slots (B through E) accessible via customizable keyboard shortcuts.
 
 ---
 
@@ -98,7 +98,7 @@ Click **"Get Started"** to proceed to the main interface.
 
 ## 3. Core Concept: 3 Clipboard Slots
 
-DualClip starts with three slots. Choose **Settings → Slots** to enable D and E, or to give any slot a name of up to 24 characters. Names and preferences are stored locally. Hiding a slot clears its contents. Set copy and paste keys for new slots under **Shortcuts**. Reopen DualClip from Finder to reach Settings directly when the app is running.
+DualClip starts with three slots. Choose **Settings → Slots** to enable D and E, or to give any slot a name of up to 24 characters. Names and preferences are stored locally. Hiding a nonempty slot asks for confirmation before clearing it. Set copy and paste keys for new slots under **Shortcuts**. Reopen DualClip from Finder to reach Settings directly when the app is running.
 
 **Settings → General** controls the checkmark and VoiceOver copy confirmation. The packaged app follows macOS language preferences (English, Korean, Japanese and Simplified Chinese).
 
@@ -201,7 +201,7 @@ Click the clipboard icon in the menu bar to open the **popover window**.
 - **Timestamp**: Shows when content was copied in relative format (e.g., "3 seconds ago")
 - **✕ Button**: Clears the content of the individual slot (all private slots)
 - **Clear All**: Clears all private slots (Slot A is unaffected as it mirrors the system clipboard)
-- **Status Dot**: Green = Accessibility granted; Red = not granted (click to open System Settings)
+- **Permission indicator**: A shield indicates access. Select the warning triangle to open System Settings.
 - **Settings**: Opens the shortcut customization window
 - **Quit**: Terminates the application
 
@@ -218,6 +218,10 @@ If the default shortcuts conflict with other apps or feel inconvenient, you can 
 3. Click the input field for the shortcut you want to change
 4. **Press the desired key combination** directly (e.g., ⌃⇧C)
 5. The new shortcut is saved automatically
+
+### When two actions use the same keys
+
+The first visible action in Settings wins, in slot order from B to E with Copy before Paste. Later matches are marked inactive. Choose another shortcut for the inactive action. Hiding a slot releases its keys unless another visible action uses them. ⌘C and ⌘V stay available to the system.
 
 ### Settings Layout
 
@@ -292,7 +296,7 @@ DualClip is designed with security as a top priority.
 |------|--------|
 | Clipboard data | **Exists in RAM only** — never written to disk |
 | On app quit | All slot data is immediately discarded |
-| Settings data | Only shortcut preferences and onboarding status are stored in `UserDefaults` |
+| Settings data | Slot names, slot count, shortcuts, feedback, timing and onboarding status are stored locally |
 
 ### Network
 
@@ -319,14 +323,11 @@ DualClip is designed with security as a top priority.
 
 ### Pressing ⌥⌘V does nothing
 
-**Cause**: Accessibility permission is likely not granted.
-
-**Fix**:
-1. Check the status dot at the bottom of the menu bar popover — is it red?
-2. If red, click it to open System Settings
-3. Navigate to **System Settings > Privacy & Security > Accessibility**
-4. Toggle DualClip OFF and then back ON
-5. Restart the app
+1. Check that the slot contains something and the intended app has focus.
+2. Open Settings → Shortcuts. Look for an inactive binding and assign a unique combination.
+3. Check the permission indicator. If a warning triangle appears, click it and verify DualClip under System Settings → Privacy & Security → Accessibility.
+4. Try a selection in TextEdit outside a password field. App-targeted automation can send a local key event without triggering a global shortcut.
+5. For slow targets, increase the restore delay in General.
 
 ### Shortcuts conflict with another app
 

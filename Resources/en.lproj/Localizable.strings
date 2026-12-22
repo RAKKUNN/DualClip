@@ -51,3 +51,10 @@
 "Image" = "Image";
 "File" = "File";
 "%d files" = "%d files";
+"Reserved for system copy and paste. Choose another shortcut." = "Reserved for system copy and paste. Choose another shortcut.";
+"Inactive. An earlier action uses this shortcut." = "Inactive. An earlier action uses this shortcut.";
+"Shortcut conflict. Check Settings → Shortcuts." = "Shortcut conflict. Check Settings → Shortcuts.";
+"Inactive" = "Inactive";
+"Clear contents of hidden slots?" = "Clear contents of hidden slots?";
+"Cancel" = "Cancel";
+"Clear and hide" = "Clear and hide";
