@@ -1,6 +1,12 @@
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag for a retry on Intel
+        required: true
+        type: string
   push:
     tags:
       - "v*"
@@ -15,16 +21,36 @@ env:
 jobs:
   release:
     name: Build, Sign, Notarize & Release
-    runs-on: macos-15
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-15-intel' || 'macos-26' }}
+    concurrency: release-${{ inputs.tag || github.ref_name }}
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     # Two-arch build adds ~1 build cycle on top of the ≤20 min notarization poll
     timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract version from tag
+      - name: Check release tag
         id: version
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout tagged source
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require a commit on main and an unpublished tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::Release already exists"
+            exit 1
+          fi
 
       - name: Verify version, test and build universal app
         run: |
@@ -142,6 +168,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: "${{ env.APP_NAME }} ${{ steps.version.outputs.VERSION }}"
+          tag_name: ${{ env.RELEASE_TAG }}
+          overwrite_files: false
           generate_release_notes: true
           body: |
             ## What's new in 1.4.0
