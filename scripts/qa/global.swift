@@ -143,9 +143,18 @@ if mode == "rapid" {
   check(p.changeCount == before)
   for pair in 1...10 {
     let count = p.changeCount
-    check(safe("bv") && safe("cv"))
+    check(safe("bv"))
+    wait(Int(ProcessInfo.processInfo.environment["DC_GAP_MS"] ?? "0") ?? 0)
+    check(safe("cv"))
     check(until { p.changeCount == count + 4 && readBoard() == original })
-    check(value(el) == base + String(repeating: "DC150TextEdit", count: pair))
+    let prefix = base + String(repeating: "DC150TextEdit", count: pair - 1)
+    if !until(0.4, { value(el) == prefix + "DC150TextEdit" }) {
+      let observed = value(el)
+      print("pair",pair,"prefix",observed.hasPrefix(prefix),"B only",observed == prefix+"DC150",
+            "C only",observed == prefix+"TextEdit","both absent",observed == prefix,
+            "reverse",observed == prefix+"TextEditDC150","extra space",observed == prefix+"DC150 TextEdit")
+      exit(1)
+    }
   }
   print("empty selection and 20 rapid alternating pastes restored")
   exit(0)

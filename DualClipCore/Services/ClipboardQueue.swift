@@ -19,7 +19,7 @@ final class ClipboardQueue {
     private let target: () -> ClipboardTarget?
     private let selection: (ClipboardTarget) -> String?
     private let now: () -> TimeInterval
-    private let send: (Action) -> Bool
+    private let send: (Action, pid_t) -> Bool
     private let delay: (@escaping () -> Void) -> Void
     private let wait: Wait
     private var pending: [Request] = []
@@ -32,7 +32,7 @@ final class ClipboardQueue {
     init(manager: ClipboardManager,
          write: ((SlotIdentifier) -> Bool)? = nil,
          target: (() -> pid_t?)? = nil,
-         send: @escaping (Action) -> Bool = AtomicPasteService.shared.send,
+         send: ((Action) -> Bool)? = nil,
          delay: @escaping (@escaping () -> Void) -> Void = { finish in
              let ms = AtomicPasteService.shared.restoreDelayMs
              DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(ms), execute: finish)
@@ -49,7 +49,7 @@ final class ClipboardQueue {
         else { self.target = context }
         self.selection = selection
         self.now = now
-        self.send = send
+        self.send = { action, pid in send?(action) ?? AtomicPasteService.shared.send(action, to: pid) }
         self.delay = delay
         self.wait = wait
     }
@@ -86,13 +86,13 @@ final class ClipboardQueue {
         case .paste:
             guard transaction.install({ write(id) }) else { finish(request, .io); return }
             guard valid(request), transaction.unchanged else { finish(request, .targetChanged); return }
-            guard send(.paste) else { finish(request, .io); return }
+            guard send(.paste, request.target.pid) else { finish(request, .io); return }
             delay { [weak self] in self?.finish(request) }
         case .copy:
             let expected = selection(request.target)
             guard expected != "" else { finish(request, .timeout); return }
             guard valid(request), transaction.unchanged else { finish(request, .targetChanged); return }
-            guard send(.copy) else { finish(request, .io); return }
+            guard send(.copy, request.target.pid) else { finish(request, .io); return }
             wait(board, transaction.baseline) { [weak self] changed in
                 guard let self, self.active?.0.token == request.token else { return }
                 guard changed else { self.finish(request, .timeout); return }
